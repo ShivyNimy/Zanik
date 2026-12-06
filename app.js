@@ -9,6 +9,17 @@
    interface never borrows its name or logo. */
 const ZANIK_MARK = 'assets/zanik-mark.svg';
 const ZANIK_GLYPH = '⚡';
+/* if the mark can't load (offline first paint, blocked image), the glyph takes
+   its place — the layout never breaks and Zanik is still Zanik. */
+function zanikMarkFailed(img) {
+  try {
+    const s = document.createElement('span');
+    s.className = (img.className ? img.className + ' ' : '') + 'zglyph';
+    s.textContent = ZANIK_GLYPH;
+    img.replaceWith(s);
+  } catch { }
+}
+window.zanikMarkFailed = zanikMarkFailed;
 
 /* ----------------------------- utils ----------------------------- */
 const $ = (s, r = document) => r.querySelector(s);
