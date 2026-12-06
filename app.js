@@ -996,7 +996,9 @@ function init() {
   // home content
   renderQuickChips(); renderShortcuts(); renderServices(); renderTrending(); renderStocks(); renderTodos(); renderBookmarkBar();
   $('#quickNote').value = store.get('note', '');
-  loadWeather(); loadNews(); tickClock(); setInterval(tickClock, 1000);
+  const whenIdle = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 900));
+  whenIdle(() => { if (navigator.onLine) { loadWeather(); loadNews(); } });
+  tickClock(); setInterval(tickClock, 1000);
 
   // sidebar counts
   updateStorage();
@@ -1155,6 +1157,7 @@ function init() {
   };
   $$('#modeSeg button').forEach(b => b.onclick = () => { cfg.mode = b.dataset.mode; if (cfg.mode === 'dark' && cfg.theme === 'paper') cfg.theme = 'midnight'; saveCfg(); renderModeSeg(); renderCustomize(); });
   $$('#densitySeg button').forEach(b => b.onclick = () => { cfg.density = b.dataset.d; saveCfg(); renderModeSeg(); });
+  $('#installBtn').onclick = installPWA;
   $('#exportCfg').onclick = () => {
     const data = {};
     for (const k in localStorage) if (k.startsWith('zanik.')) data[k] = localStorage[k];
@@ -1183,6 +1186,21 @@ function init() {
     indexedDB.deleteDatabase('zanik-fs');
     setTimeout(() => location.reload(), 300);
   };
+
+  // paste files anywhere (Ctrl+V) and drag-drop on main
+  document.addEventListener('paste', e => {
+    const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file');
+    if (!items.length) return;
+    items.forEach(i => { const f = i.getAsFile(); if (f) saveFile(f); });
+    toast('Pasted file(s) into My Files');
+  });
+  $('#main').addEventListener('drop', e => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    [...e.dataTransfer.files].forEach(f => saveFile(f));
+    toast('File(s) saved');
+  });
+  $('#main').addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 
   // todo
   $('#addTodoBtn').onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
