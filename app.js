@@ -883,6 +883,7 @@ const SRC = {
   media: { label: 'images', icon: '🖼️' },
   archive: { label: 'library', icon: '🏛️' },
   entity: { label: 'facts', icon: '🧠' },
+  news: { label: 'news', icon: '📰' },
   world: { label: 'world', icon: '🌍' },
   answer: { label: 'answer', icon: '⚡' }
 };
@@ -961,6 +962,22 @@ async function srcEntities(q) {
   }));
 }
 
+/* links from the wider web — the only source that isn't an encyclopaedia */
+async function srcNews(q) {
+  const j = await sj(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=8`);
+  return (j?.hits || []).map(h => {
+    const url = h.url || ('https://news.ycombinator.com/item?id=' + h.objectID);
+    const when = h.created_at ? new Date(h.created_at) : null;
+    const year = when && !isNaN(when) ? when.getUTCFullYear() : '';
+    return {
+      source: 'news',
+      title: (h.title || h.story_title || '').slice(0, 120),
+      snippet: [h.points ? h.points + ' points' : '', h.author ? 'by ' + h.author : '', year, (h.story_text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)].filter(Boolean).join(' · '),
+      url, site: _host(url)
+    };
+  }).filter(h => h.title && h.url);
+}
+
 /* the same subject, seen from other languages (depth, not duplicates) */
 async function srcWorld(q) {
   const langs = ['de', 'fr', 'es', 'hi'];
@@ -989,7 +1006,7 @@ function scoreOf(r, terms) {
     else if (title.includes(t)) s += 5;
     if (snip.includes(t)) s += 2;
   });
-  s += ({ wiki: 3, entity: 2.5, web: 2, media: 1, archive: 1, world: .8 }[r.source] || 0);
+  s += ({ wiki: 3, entity: 2.5, web: 2, media: 1, archive: 1, news: 1.4, world: .8 }[r.source] || 0);
   if (r.thumb) s += .5;
   return s;
 }
@@ -1127,6 +1144,7 @@ async function gather(q) {
     ['media', srcMedia(q)],
     ['archive', srcArchive(q)],
     ['entity', srcEntities(q)],
+    ['news', srcNews(q)],
     ['world', srcWorld(q)]
   ];
   const settled = await Promise.all(jobs.map(([k, p]) => Promise.resolve(p).then(v => ({ k, v: v || [] }), () => ({ k, v: [] }))));

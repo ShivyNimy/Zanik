@@ -438,6 +438,8 @@ body{font-size:var(--fs)}
 .modal-card label input,.panel input{font-size:.8em}
 .result a{font-size:.94em}
 .result p,.result .src{font-size:.75em}
+#page-search .result p,#page-search .result .src,.results.mixed .result p,.results.mixed .result .src{font-size:inherit}
+#page-search .result p{font-size:12.4px}
 .ai-answer{font-size:.81em}
 .ai-answer ul{font-size:.95em}
 .panel h3{font-size:.78em}
@@ -993,7 +995,7 @@ body.zen .engine-strip{display:none!important}
 .rthumb-ico{display:grid;place-items:center;font-size:22px}
 .r-hint,.rhint{font-size:10.5px;color:color-mix(in srgb,var(--accent) 80%,var(--muted))}
 #page-search .result a{font-size:15.4px;line-height:1.32;font-weight:650}
-#page-search .result p{font-size:12.4px;line-height:1.58;margin-top:2px;-webkit-line-clamp:3}
+#page-search .result p{font-size:12.4px;line-height:1.58;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:3}
 .r-media .rthumb{width:72px;height:64px}
 .r-entity .rtag{color:color-mix(in srgb,var(--accent) 85%,var(--muted))}
 .r-world .rtag,.r-archive .rtag{color:var(--muted)}
@@ -2395,6 +2397,7 @@ const SRC = {
   media: { label: 'images', icon: '🖼️' },
   archive: { label: 'library', icon: '🏛️' },
   entity: { label: 'facts', icon: '🧠' },
+  news: { label: 'news', icon: '📰' },
   world: { label: 'world', icon: '🌍' },
   answer: { label: 'answer', icon: '⚡' }
 };
@@ -2473,6 +2476,22 @@ async function srcEntities(q) {
   }));
 }
 
+/* links from the wider web — the only source that isn't an encyclopaedia */
+async function srcNews(q) {
+  const j = await sj(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=8`);
+  return (j?.hits || []).map(h => {
+    const url = h.url || ('https://news.ycombinator.com/item?id=' + h.objectID);
+    const when = h.created_at ? new Date(h.created_at) : null;
+    const year = when && !isNaN(when) ? when.getUTCFullYear() : '';
+    return {
+      source: 'news',
+      title: (h.title || h.story_title || '').slice(0, 120),
+      snippet: [h.points ? h.points + ' points' : '', h.author ? 'by ' + h.author : '', year, (h.story_text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)].filter(Boolean).join(' · '),
+      url, site: _host(url)
+    };
+  }).filter(h => h.title && h.url);
+}
+
 /* the same subject, seen from other languages (depth, not duplicates) */
 async function srcWorld(q) {
   const langs = ['de', 'fr', 'es', 'hi'];
@@ -2501,7 +2520,7 @@ function scoreOf(r, terms) {
     else if (title.includes(t)) s += 5;
     if (snip.includes(t)) s += 2;
   });
-  s += ({ wiki: 3, entity: 2.5, web: 2, media: 1, archive: 1, world: .8 }[r.source] || 0);
+  s += ({ wiki: 3, entity: 2.5, web: 2, media: 1, archive: 1, news: 1.4, world: .8 }[r.source] || 0);
   if (r.thumb) s += .5;
   return s;
 }
@@ -2639,6 +2658,7 @@ async function gather(q) {
     ['media', srcMedia(q)],
     ['archive', srcArchive(q)],
     ['entity', srcEntities(q)],
+    ['news', srcNews(q)],
     ['world', srcWorld(q)]
   ];
   const settled = await Promise.all(jobs.map(([k, p]) => Promise.resolve(p).then(v => ({ k, v: v || [] }), () => ({ k, v: [] }))));
