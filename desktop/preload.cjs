@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('ZanikEngine', {
 
   find: (text) => ipcRenderer.invoke('zvp:find', { text }),
   zoom: (delta) => ipcRenderer.invoke('zvp:zoom', { delta }),
+  zoomReset: () => ipcRenderer.invoke('zvp:zoom-reset'),
   print: () => ipcRenderer.invoke('zvp:print'),
   useProxy: (url) => ipcRenderer.invoke('zvp:proxy', { url }),
 
@@ -33,6 +34,11 @@ contextBridge.exposeInMainWorld('ZanikEngine', {
     const fn = () => cb();
     ipcRenderer.on('zvp:ready', fn);
     return () => ipcRenderer.removeListener('zvp:ready', fn);
+  },
+  onShortcut: (cb) => {
+    const fn = (_e, p) => cb(p);
+    ipcRenderer.on('zvp:shortcut', fn);
+    return () => ipcRenderer.removeListener('zvp:shortcut', fn);
   },
   onState: (cb) => {
     const fn = (_e, s) => cb(s);

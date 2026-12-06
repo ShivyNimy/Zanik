@@ -22,6 +22,10 @@
   window.ZanikEngine = {
     platform: 'android',
     version: 2,
+    /** a real tab id from the shell, so UI and engine agree on one tab */
+    newTabId: () => {
+      try { return S.newTabIdForUi ? S.newTabIdForUi() : null; } catch { return null; }
+    },
     open: (tabId, url) => S.open(tabId, url),
     activate: (tabId) => S.activate(tabId),
     close: (tabId) => S.close(tabId),
@@ -33,6 +37,7 @@
     hide: () => S.hide(),
     find: (text) => S.find(text),
     zoom: (d) => S.zoom(d),
+    zoomReset: () => S.zoomReset(),
     print: () => S.print(),
     useProxy: (url) => S.useProxy(url),
     setChrome: (top, side) => S.setChrome(top, side),
@@ -50,7 +55,8 @@
   window.__zAndroidTab = function (json) {
     let s = json;
     if (typeof json === 'string') { try { s = JSON.parse(json); } catch { return; } }
-    if (openTabCb) openTabCb(s && s.url ? s.url : s);
+    // pass {tabId, url, title} through so the UI adopts the engine's own tab
+    if (openTabCb) openTabCb(s);
     else if (typeof window.__zvpNewTab === 'function') window.__zvpNewTab(s);
   };
   window.__zAndroidDownload = function (json) {

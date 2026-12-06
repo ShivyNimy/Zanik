@@ -90,10 +90,12 @@ public class MainActivity extends AppCompatActivity {
         chrome.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest req) {
-                // the chrome never leaves Zanik; any link goes to a real tab
+                // the chrome never leaves Zanik: every link becomes a real tab
                 String u = req.getUrl().toString();
                 if (u.startsWith("file:///android_asset/")) return false;
-                doOpen(newTabId(), u);
+                final String id = newTabId();
+                doOpen(id, u);
+                deliverTabToUi(id, u);
                 return true;
             }
         });
@@ -156,6 +158,10 @@ public class MainActivity extends AppCompatActivity {
     public class ShellBridge {
         @android.webkit.JavascriptInterface
         public String platform() { return "android"; }
+
+        /** the UI asks for a tab id *before* it navigates, so both sides agree */
+        @android.webkit.JavascriptInterface
+        public String newTabIdForUi() { return newTabId(); }
 
         @android.webkit.JavascriptInterface
         public void open(final String tabId, final String url) {
@@ -235,6 +241,14 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @android.webkit.JavascriptInterface
+        public void zoomReset() {
+            runOnUiThread(() -> {
+                TabWebView t = active();
+                if (t != null) t.textZoom(100);
+            });
+        }
+
+        @android.webkit.JavascriptInterface
         public void print() {
             runOnUiThread(() -> {
                 TabWebView t = active();
@@ -279,11 +293,8 @@ public class MainActivity extends AppCompatActivity {
         }
         setStageVisible(true);
         doActivate(tabId);
-        String target = (url == null || url.isEmpty()) ? "https://www.google.com/" : url;
-        if (url == null || !url.equals("about:blank")) {
-            String current = t.getUrl();
-            if (current == null || !current.equals(target)) t.load(target);
-        }
+        if (url == null || url.isEmpty() || url.equals("about:blank")) return;
+        if (!url.equals(t.getUrl())) t.load(url);
     }
 
     private void doActivate(String tabId) {
@@ -414,11 +425,18 @@ public class MainActivity extends AppCompatActivity {
         transport.setWebView(created);
         resultMsg.sendToTarget();
         doActivate(id);
+        deliverTabToUi(id, "");
+    }
+
+    /** the UI adopts an engine-created tab (right id, right title, right order) */
+    private void deliverTabToUi(final String tabId, final String url) {
         try {
             JSONObject o = new JSONObject();
-            o.put("tabId", id);
-            o.put("url", "");
-            o.put("title", "New tab");
+            o.put("tabId", tabId);
+            o.put("url", url == null ? "" : url);
+            String host = "";
+            try { host = Uri.parse(url).getHost(); } catch (Throwable ignored) { }
+            o.put("title", (host == null || host.isEmpty()) ? "New tab" : host);
             runJs("window.__zAndroidTab && window.__zAndroidTab(" + o + ")");
         } catch (Exception ignored) { }
     }

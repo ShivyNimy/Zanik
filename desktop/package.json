@@ -24,7 +24,7 @@
     "artifactName": "Zanik-${version}-${os}-${arch}.${ext}",
     "files": [
       "main.js",
-      "preload.js",
+      "preload.cjs",
       "package.json",
       "icon.png",
       "web/**/*"

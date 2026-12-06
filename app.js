@@ -150,7 +150,9 @@ function toast(msg, ms = 2400) {
    (home, files, settings, tools…) are chrome panels, like Chrome's side
    panel — they are never tabs. */
 function createTab(view_ = 'home', title = 'New Tab', url = '') {
-  const tab = { id: uid(), view: view_, title: title || 'New Tab', url: url || '', homeUrl: url || '', canBack: false, canForward: false, loading: false, _loadedUrl: null };
+  let id = uid();
+  try { if (Engine.available && window.ZanikEngine.newTabId) id = window.ZanikEngine.newTabId() || id; } catch { }
+  const tab = { id, view: view_, title: title || 'New Tab', url: url || '', homeUrl: url || '', canBack: false, canForward: false, loading: false, _loadedUrl: null };
   tabs.push(tab); activeTabId = tab.id;
   incognito = false; document.body.classList.remove('incognito');
   renderTabs();
@@ -462,6 +464,7 @@ const Engine = {
   hide: () => window.ZanikEngine.hide?.(),
   find: (t) => window.ZanikEngine.find?.(t),
   zoom: (d) => window.ZanikEngine.zoom?.(d),
+  zoomReset: () => window.ZanikEngine.zoomReset?.(),
   print: () => window.ZanikEngine.print?.(),
   useProxy(url) {
     if (this.available && window.ZanikEngine.useProxy) return window.ZanikEngine.useProxy(url);
@@ -564,6 +567,12 @@ function syncEngineGeometry() {
 /* the page bar lives in the chrome: its ids can be re-rendered, so wire fresh */
 function hideWebBar() { $('#webBar')?.classList.add('hidden'); showNativeStage(false); }
 
+/* where the download hub lives for this build (site, single file, or app) */
+function appUrl() {
+  if (location.protocol === 'file:') return 'https://zanik.vercel.app/downloads';
+  return 'downloads.html';
+}
+
 /* Honest web-build panel: this page cannot host a site's engine, so the site
    was opened in a real browser window. No fake "loading…" and no iframe. */
 function renderWebNotice() {
@@ -584,7 +593,7 @@ function renderWebNotice() {
     <div class="fb-actions">
       <button class="btn primary" id="webOpen">Open page ↗</button>
       <button class="btn" id="webTryProxy">🛰 Reader mode</button>
-      <a class="btn" href="downloads.html" target="_blank" rel="noopener">⬇ Get the app</a>
+      <a class="btn" href="${appUrl()}" target="_blank" rel="noopener">⬇ Get the app</a>
       <button class="btn ghost" id="webClose">Back to Zanik</button>
     </div></div>`;
   $('#webOpen').onclick = () => { if (url) window.open(url, '_blank', 'noopener'); };
@@ -1633,7 +1642,43 @@ function init() {
     document.body.classList.add('has-native-chrome');
     const E = window.ZanikEngine;
     if (E.onState) E.onState(s => window.__zvp(s));
-    if (E.onOpenTab) E.onOpenTab(url => { createTab('web', hostOf(url), url); });
+    if (E.onOpenTab) E.onOpenTab(payload => {
+      // the engine may already have created the view: adopt its tab id
+      const url = typeof payload === 'string' ? payload : (payload?.url || '');
+      const id = typeof payload === 'object' && payload ? payload.tabId : null;
+      if (!url) return;
+      if (id && tabs.some(t => t.id === id)) { activateTab(id); return; }
+      if (!id) { createTab('web', hostOf(url) || 'New tab', url); return; }
+      const t = { id, view: url ? 'web' : 'home', title: (typeof payload === 'object' && payload.title) || hostOf(url) || 'New tab',
+                  url: url || '', homeUrl: url || '', canBack: false, canForward: false, loading: !!url, _loadedUrl: url || null };
+      tabs.push(t);
+      activateTab(id);
+      if (url) Engine.activate(id);
+    });
+    if (E.onShortcut) E.onShortcut(({ action }) => {
+      switch (action) {
+        case 'new-tab': createTab(); break;
+        case 'close-tab': closeTab(activeTabId); break;
+        case 'focus-omnibox': { const o = $('#omnibox'); o.focus(); o.select(); break; }
+        case 'find': toggleFind(); break;
+        case 'reload': reload(); break;
+        case 'print': Engine.print(); break;
+        case 'zoom-in': Engine.zoom(1); break;
+        case 'zoom-out': Engine.zoom(-1); break;
+        case 'zoom-reset': Engine.zoomReset?.(); break;
+        case 'bookmark': $('#bookmarkBtn')?.click(); break;
+        case 'back': back(); break;
+        case 'forward': forward(); break;
+        case 'fullscreen': toggleFull(); break;
+        case 'next-tab': case 'prev-tab': {
+          const i = tabs.findIndex(t => t.id === activeTabId);
+          if (tabs.length < 2) break;
+          const n = action === 'next-tab' ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+          activateTab(tabs[n].id);
+          break;
+        }
+      }
+    });
     if (E.onDownload) E.onDownload(d => {
       downloads.unshift({ id: uid(), name: d.name, size: 0, time: Date.now(), source: 'Downloaded → ' + (d.path || '') });
       downloads = downloads.slice(0, 200); store.set('downloads', downloads);
@@ -1738,7 +1783,7 @@ function init() {
   $('#menuInstall').onclick = installPWA;
   $('#menuAbout').onclick = () => $('#aboutModal').classList.remove('hidden');
   $('#menuShortcuts').onclick = () => $('#shortcutsModal').classList.remove('hidden');
-  const APPS_URL = location.protocol === 'file:' ? 'https://zanik.vercel.app/downloads' : 'downloads.html';
+  const APPS_URL = appUrl();
   $('#menuApps').onclick = () => window.open(APPS_URL, '_blank');
   $('#getAppsBtn').onclick = () => window.open(APPS_URL, '_blank');
   $('#extBtn').onclick = () => go('extensions');
@@ -1905,7 +1950,7 @@ function init() {
     else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFind(); }
     else if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); Engine.available ? Engine.zoom(1) : webZoom(1); }
     else if (mod && e.key === '-') { e.preventDefault(); Engine.available ? Engine.zoom(-1) : webZoom(-1); }
-    else if (mod && e.key === '0') { e.preventDefault(); if (!Engine.available) { webZoomLevel = 100; webZoom(0); } }
+    else if (mod && e.key === '0') { e.preventDefault(); Engine.available ? Engine.zoomReset?.() : (webZoomLevel = 100, webZoom(0)); }
     else if (mod && e.key === 'r') { e.preventDefault(); reload(); }
     else if (mod && e.key === 'p') { e.preventDefault(); Engine.available ? Engine.print() : window.print(); }
     else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); go('home'); $('#searchInput').focus(); }

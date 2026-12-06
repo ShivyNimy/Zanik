@@ -25,7 +25,9 @@ const LOCAL_FILE = path.join(__dirname, 'web', 'index.html');
 const useLocal = fs.existsSync(LOCAL_FILE);
 const UI_URL = useLocal ? 'file://' + LOCAL_FILE.replace(/\\/g, '/') : ONLINE_URL;
 
-const CHROME_PRELOAD = path.join(__dirname, 'preload.js');
+// Electron loads preloads as CommonJS; package.json is ESM, so the file
+// that only bridges the engine is .cjs on purpose.
+const CHROME_PRELOAD = path.join(__dirname, 'preload.cjs');
 
 let win = null;                 // the window that hosts the chrome + page views
 let chromeTop = 130;            // where the page surface starts (from the UI)
@@ -158,14 +160,29 @@ function createView(tabId, url, activate = true) {
     }
   });
 
-  // downloads land in the OS Downloads folder; Zanik gets told about it
-  wc.session.on('will-download', (_e, item) => {
-    const name = item.getFilename();
-    const saveTo = path.join(app.getPath('downloads'), name);
-    item.setSavePath(saveTo);
-    item.once('done', (_ev, state) => {
-      send('zvp:download', { name, path: saveTo, state, tabId, size: item.getTotalBytes() });
-    });
+  // Browser shortcuts keep working while a page has focus — exactly like
+  // Chrome: Zanik's chrome receives them instead of the page.
+  wc.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const mod = input.control || input.meta;
+    const k = (input.key || '').toLowerCase();
+    const send = (action) => { event.preventDefault(); win?.webContents.send('zvp:shortcut', { action }); };
+    if (mod && k === 't') return send('new-tab');
+    if (mod && k === 'w') return send('close-tab');
+    if (mod && k === 'l') return send('focus-omnibox');
+    if (mod && k === 'f') return send('find');
+    if (mod && k === 'r') return send('reload');
+    if (mod && k === 'p') return send('print');
+    if (mod && (k === '=' || k === '+')) return send('zoom-in');
+    if (mod && k === '-') return send('zoom-out');
+    if (mod && k === '0') return send('zoom-reset');
+    if (mod && k === 'd') return send('bookmark');
+    if (mod && input.shift && k === 'tab') return send('prev-tab');
+    if (mod && k === 'tab') return send('next-tab');
+    if (input.key === 'F5') return send('reload');
+    if (input.key === 'F11') return send('fullscreen');
+    if (input.alt && input.key === 'ArrowLeft') return send('back');
+    if (input.alt && input.key === 'ArrowRight') return send('forward');
   });
 
   const target = url && url !== 'about:blank' ? url : 'about:blank';
@@ -307,9 +324,17 @@ ipcMain.handle('zvp:find', (_e, { text }) => {
 ipcMain.handle('zvp:zoom', (_e, { delta }) => {
   const wc = views.get(activeTabId)?.webContents;
   if (!wc) return 100;
-  const lvl = Math.max(-3, Math.min(5, wc.getZoomLevel() + (delta > 0 ? 0.5 : -0.5)));
+  // Chromium zoom levels are whole steps of 1.2x: level 0 = 100 %, 1 = 120 %
+  const lvl = Math.max(-3, Math.min(5, Math.round(wc.getZoomLevel() || 0) + (delta > 0 ? 1 : -1)));
   wc.setZoomLevel(lvl);
   return Math.round(Math.pow(1.2, lvl) * 100);
+});
+
+ipcMain.handle('zvp:zoom-reset', () => {
+  const wc = views.get(activeTabId)?.webContents;
+  if (!wc) return 100;
+  wc.setZoomLevel(0);
+  return 100;
 });
 
 ipcMain.handle('zvp:print', () => {
@@ -348,6 +373,17 @@ app.whenReady().then(() => {
   ses.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(['fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'notifications', 'media', 'geolocation', 'midi'].includes(permission));
   });
+  // downloads land in the OS Downloads folder; Zanik gets told about it.
+  // Registered once on the shared session — every tab uses the same one.
+  ses.on('will-download', (_e, item) => {
+    const name = item.getFilename();
+    const saveTo = path.join(app.getPath('downloads'), name);
+    item.setSavePath(saveTo);
+    item.once('done', (_ev, state) => {
+      send('zvp:download', { name, path: saveTo, state, size: item.getTotalBytes() });
+    });
+  });
+
   // a light shield: trackers/ads never leave the machine
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, cb) => {
     const blocked = /(doubleclick|googlesyndication|googleadservices|adservice\.google|scorecardresearch|quantserve|taboola|outbrain|criteo|hotjar|fullstory|facebook\.net\/.*\/tr)\b/i.test(details.url);
