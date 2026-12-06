@@ -43,11 +43,30 @@
         <button class="icon-btn small" id="bookmarkBtn" title="Bookmark this page">☆</button>
         <button class="icon-btn small" id="shareBtn" title="Share">↗</button>
       </div>
+      <button class="icon-btn" id="findBtn" title="Find in page (Ctrl+F)">🔎</button>
+      <button class="icon-btn" id="zoomOutBtn" title="Zoom out">−</button>
+      <button class="icon-btn" id="zoomInBtn" title="Zoom in">＋</button>
+      <button class="icon-btn" id="printBtn" title="Print">🖨️</button>
       <button class="icon-btn" id="extBtn" title="Extensions">🧩</button>
       <button class="icon-btn" id="dlBtn" title="Downloads">⬇<span class="badge hidden" id="dlBadge">0</span></button>
       <button class="icon-btn" id="menuBtn" title="Menu">⋮</button>
     </div>
+    <div id="findBar" class="find-bar hidden">
+      <span>🔎</span><input id="findInput" placeholder="Find in page…" autocomplete="off">
+      <span id="findCount" class="muted"></span>
+      <button class="btn tiny" id="findClose">✕</button>
+    </div>
     <div id="bookmarkBar" class="bookmark-bar hidden"></div>
+    <!-- page bar: shown while a real tab is on screen -->
+    <div id="webBar" class="web-bar native-bar hidden">
+      <span class="web-ico">🌐</span>
+      <span id="webTitle">Page</span>
+      <span class="spacer"></span>
+      <span id="engineQuick" class="engine-quick"></span>
+      <button class="btn tiny" id="webTryProxy" title="Read this page as text (works everywhere)">🛰 Reader</button>
+      <button class="btn tiny" id="webOpen" title="Open in another window">Open ↗</button>
+      <button class="btn tiny" id="webClose" title="Close this page">✕</button>
+    </div>
   </header>
 
   <div class="shell">
@@ -302,31 +321,7 @@
         </div>
       </section>
 
-      <!-- WEB VIEW (iframe) -->
-      <section id="page-web" class="page">
-        <div class="web-bar">
-          <span id="webTitle">Page</span>
-          <span class="spacer"></span>
-          <span id="engineQuick" class="engine-quick"></span>
-          <button class="btn tiny" id="webTryProxy" title="Load this page through a reader proxy">🛰 Reader mode</button>
-          <button class="btn tiny" id="webOpen">Open in new tab ↗</button>
-          <button class="btn tiny" id="webClose">✕ Close</button>
-        </div>
-        <div class="frame-wrap"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="fullscreen; encrypted-media; clipboard-write" title="web page"></iframe>
-        <div id="frameFallback" class="frame-fallback hidden">
-          <div class="empty-icon">🛡️</div>
-          <h3 id="fbTitle">This site blocks embedding</h3>
-          <p id="fbText">Google, YouTube and many others send <code>X-Frame-Options: DENY</code>, which stops any website from showing them in a frame — Chrome, Edge and Firefox do the same.</p>
-          <div class="fb-actions">
-            <button class="btn primary" id="fallbackOpen">Open site ↗</button>
-            <button class="btn" id="fallbackProxy">🛰 Load through reader proxy</button>
-            <button class="btn ghost" id="fallbackCopy">📋 Copy link</button>
-          </div>
-          <p class="muted tiny-note" id="fbNote">Tip: Google search, YouTube, Maps, Translate and Mail all have working built-in versions in Zanik — see the sidebar.</p>
-        </div></div>
-      </section>
-
-
+      <!-- NATIVE PAGE STAGE: the real browser engine paints here -->
       <!-- CALCULATOR -->
       <section id="page-calc" class="page">
         <div class="page-head"><div><h2>🧮 Calculator</h2><p>Full scientific calculator — works offline, keyboard-ready.</p></div>
@@ -466,6 +461,15 @@
   </div>
 
   <!-- MENU POPOVER -->
+  <!-- ============ NATIVE PAGE SURFACE ============
+       The real engine renders the current tab here (Electron Chromium on
+       desktop, Android WebView on mobile). It is a sibling of the chrome,
+       not a page inside it, so the page can never be clipped by Zanik's
+       own scrolling and Zanik can never be painted inside the page. -->
+  <section id="nativeStage" class="native-stage hidden" aria-live="polite">
+    <div id="webNotice" class="web-notice hidden"></div>
+  </section>
+
   <div id="menuPop" class="popover hidden">
     <button data-goto="files">📁 Files</button>
     <button data-goto="accounts">👤 Accounts</button>

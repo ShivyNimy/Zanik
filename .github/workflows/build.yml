@@ -47,6 +47,16 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp index.html app.js style.css sw.js manifest.json icon-192.png icon-512.png android/app/src/main/assets/
+          # inject the native engine bridge into the Android shell page only
+          python3 - <<'PYEOF'
+          p = 'android/app/src/main/assets/index.html'
+          h = open(p).read()
+          if 'engine.js' not in h:
+              h = h.replace('<script src="app.js"></script>',
+                            '<script src="engine.js"></script>\n<script src="app.js"></script>')
+              open(p, 'w').write(h)
+          PYEOF
+          ls android/app/src/main/assets
 
       - name: Build debug APK
         working-directory: android
@@ -77,6 +87,7 @@ jobs:
   # -------------------------------------------------------------- WINDOWS .EXE
   exe:
     name: Windows EXE
+    needs: [apk]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -126,6 +137,7 @@ jobs:
   # ----------------------------------------------------------- LINUX APPIMAGE
   appimage:
     name: Linux AppImage
+    needs: [exe]
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -179,7 +191,7 @@ jobs:
   # -------------------------------------------------------- INDEX + SINGLE FILE
   index:
     name: Refresh index + single file
-    needs: [apk, exe]
+    needs: [apk, exe, appimage]
     if: always()
     runs-on: ubuntu-latest
     steps:

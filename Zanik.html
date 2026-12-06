@@ -316,18 +316,6 @@ select{background:var(--panel);border:1px solid var(--border);border-radius:9px;
 .row-check input{accent-color:var(--accent);width:15px;height:15px;flex:none}
 #widgetToggles{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 
-/* web view */
-#page-web{display:none;flex-direction:column;height:100%;padding:0}
-#page-web.active{display:flex}
-.web-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border:1px solid var(--border);border-radius:9px;font-size:11.5px;color:var(--muted);margin-bottom:8px;flex:none}
-.spacer{flex:1}
-.frame-wrap{flex:1;position:relative;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border);background:#fff;min-height:0}
-#webFrame{width:100%;height:100%;border:0;background:#fff}
-.frame-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--bg2);padding:24px}
-.frame-fallback h3{font-size:15px}
-.frame-fallback p{font-size:12px;color:var(--muted);max-width:340px;line-height:1.55}
-.frame-fallback .empty-icon{font-size:32px}
-
 /* search */
 .results{display:flex;flex-direction:column;gap:14px;max-width:760px}
 .result{display:flex;flex-direction:column;gap:3px}
@@ -647,6 +635,77 @@ html.saver img{content-visibility:auto}
 .fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .frame-fallback code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.9em}
 
+
+/* ==================== NATIVE PAGE STAGE ====================
+   The real engine paints the current tab here (Electron WebContentsView /
+   Android WebView). Zanik keeps its chrome around it: sidebar, tabs,
+   omnibox, theme, motion. This element is a sibling of the shell so the
+   page is never inside Zanik's scroll container and never inside a frame. */
+.native-stage{position:fixed;left:var(--stage-left,210px);top:var(--stage-top,108px);right:0;bottom:0;z-index:20;display:flex;
+  background:
+    radial-gradient(900px 500px at 25% -10%, color-mix(in srgb,var(--accent) 16%,transparent), transparent 60%),
+    var(--bg);
+  overflow:hidden}
+.native-stage.hidden{display:none!important}
+
+/* while a page is on screen, the shell is only chrome: the page surface
+   fills everything below the omnibox row and right of the sidebar */
+body.native-web .shell{position:relative;z-index:40;background:transparent}
+body.native-web #sidebar{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px)}
+body.native-web #main{visibility:hidden}
+body.native-web #chrome{border-bottom:1px solid var(--border)}
+
+/* the loading veil: only while the engine has nothing to paint yet */
+.native-stage::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(700px 380px at 30% 20%, color-mix(in srgb,var(--accent) 14%,transparent), transparent 65%),
+    radial-gradient(600px 380px at 85% 80%, color-mix(in srgb,var(--accent2) 12%,transparent), transparent 65%);
+  opacity:.9
+}
+
+/* page bar (in the chrome) */
+.web-bar{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:6px 10px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-size:.72em;color:var(--muted)}
+.web-bar.hidden{display:none!important}
+.web-bar .web-ico{font-size:1.05em}
+.web-bar #webTitle{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.web-bar .spacer{flex:1}
+.web-bar .btn.tiny{padding:3px 8px}
+
+/* honest explanation when the plain web build can't host an engine */
+.web-notice{position:absolute;inset:0;display:grid;place-items:center;padding:18px;z-index:5;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);backdrop-filter:blur(8px)}
+.web-notice.hidden{display:none!important}
+.notice-card{max-width:540px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;box-shadow:var(--shadow);text-align:center;animation:fade .3s ease}
+.notice-card b{font-size:15px;display:block;margin-bottom:8px}
+.notice-card p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:10px}
+.notice-card code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.92em}
+.notice-card .fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+@media(max-width:760px){
+  .native-stage{left:0;bottom:56px}
+  .web-bar{margin:0 8px 6px}
+  .web-bar #webTitle{max-width:46vw}
+}
+
+/* find bar */
+.find-bar{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:5px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;max-width:420px;margin-left:auto}
+.find-bar.hidden{display:none!important}
+.find-bar input{flex:1;background:none;border:0;outline:0;font-size:12.5px;min-width:0}
+
+/* ============ native app: the engine paints the page ============
+   In the desktop and Android apps the page is rendered by the browser
+   engine, not by CSS. Zanik shows only its own chrome; the area below the
+   omnibox belongs to the engine, so nothing of Zanik's pages may flash or
+   scroll there. The sidebar and header stay fully interactive. */
+body.has-native-chrome{background:#0b0f1a}
+body.has-native-chrome.native-web #main{visibility:hidden;pointer-events:none}
+body.has-native-chrome.native-web #sidebar,
+body.has-native-chrome.native-web #chrome{position:relative;z-index:5}
+body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,transparent)}
+
 </style>
 </head>
 <body>
@@ -682,11 +741,30 @@ html.saver img{content-visibility:auto}
         <button class="icon-btn small" id="bookmarkBtn" title="Bookmark this page">☆</button>
         <button class="icon-btn small" id="shareBtn" title="Share">↗</button>
       </div>
+      <button class="icon-btn" id="findBtn" title="Find in page (Ctrl+F)">🔎</button>
+      <button class="icon-btn" id="zoomOutBtn" title="Zoom out">−</button>
+      <button class="icon-btn" id="zoomInBtn" title="Zoom in">＋</button>
+      <button class="icon-btn" id="printBtn" title="Print">🖨️</button>
       <button class="icon-btn" id="extBtn" title="Extensions">🧩</button>
       <button class="icon-btn" id="dlBtn" title="Downloads">⬇<span class="badge hidden" id="dlBadge">0</span></button>
       <button class="icon-btn" id="menuBtn" title="Menu">⋮</button>
     </div>
+    <div id="findBar" class="find-bar hidden">
+      <span>🔎</span><input id="findInput" placeholder="Find in page…" autocomplete="off">
+      <span id="findCount" class="muted"></span>
+      <button class="btn tiny" id="findClose">✕</button>
+    </div>
     <div id="bookmarkBar" class="bookmark-bar hidden"></div>
+    <!-- page bar: shown while a real tab is on screen -->
+    <div id="webBar" class="web-bar native-bar hidden">
+      <span class="web-ico">🌐</span>
+      <span id="webTitle">Page</span>
+      <span class="spacer"></span>
+      <span id="engineQuick" class="engine-quick"></span>
+      <button class="btn tiny" id="webTryProxy" title="Read this page as text (works everywhere)">🛰 Reader</button>
+      <button class="btn tiny" id="webOpen" title="Open in another window">Open ↗</button>
+      <button class="btn tiny" id="webClose" title="Close this page">✕</button>
+    </div>
   </header>
 
   <div class="shell">
@@ -941,31 +1019,7 @@ html.saver img{content-visibility:auto}
         </div>
       </section>
 
-      <!-- WEB VIEW (iframe) -->
-      <section id="page-web" class="page">
-        <div class="web-bar">
-          <span id="webTitle">Page</span>
-          <span class="spacer"></span>
-          <span id="engineQuick" class="engine-quick"></span>
-          <button class="btn tiny" id="webTryProxy" title="Load this page through a reader proxy">🛰 Reader mode</button>
-          <button class="btn tiny" id="webOpen">Open in new tab ↗</button>
-          <button class="btn tiny" id="webClose">✕ Close</button>
-        </div>
-        <div class="frame-wrap"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="fullscreen; encrypted-media; clipboard-write" title="web page"></iframe>
-        <div id="frameFallback" class="frame-fallback hidden">
-          <div class="empty-icon">🛡️</div>
-          <h3 id="fbTitle">This site blocks embedding</h3>
-          <p id="fbText">Google, YouTube and many others send <code>X-Frame-Options: DENY</code>, which stops any website from showing them in a frame — Chrome, Edge and Firefox do the same.</p>
-          <div class="fb-actions">
-            <button class="btn primary" id="fallbackOpen">Open site ↗</button>
-            <button class="btn" id="fallbackProxy">🛰 Load through reader proxy</button>
-            <button class="btn ghost" id="fallbackCopy">📋 Copy link</button>
-          </div>
-          <p class="muted tiny-note" id="fbNote">Tip: Google search, YouTube, Maps, Translate and Mail all have working built-in versions in Zanik — see the sidebar.</p>
-        </div></div>
-      </section>
-
-
+      <!-- NATIVE PAGE STAGE: the real browser engine paints here -->
       <!-- CALCULATOR -->
       <section id="page-calc" class="page">
         <div class="page-head"><div><h2>🧮 Calculator</h2><p>Full scientific calculator — works offline, keyboard-ready.</p></div>
@@ -1105,6 +1159,15 @@ html.saver img{content-visibility:auto}
   </div>
 
   <!-- MENU POPOVER -->
+  <!-- ============ NATIVE PAGE SURFACE ============
+       The real engine renders the current tab here (Electron Chromium on
+       desktop, Android WebView on mobile). It is a sibling of the chrome,
+       not a page inside it, so the page can never be clipped by Zanik's
+       own scrolling and Zanik can never be painted inside the page. -->
+  <section id="nativeStage" class="native-stage hidden" aria-live="polite">
+    <div id="webNotice" class="web-notice hidden"></div>
+  </section>
+
   <div id="menuPop" class="popover hidden">
     <button data-goto="files">📁 Files</button>
     <button data-goto="accounts">👤 Accounts</button>
@@ -1292,66 +1355,134 @@ function toast(msg, ms = 2400) {
 }
 
 /* ============================ TABS ============================= */
-function createTab(view = 'home', title = 'New Tab', url = '') {
-  const tab = { id: uid(), view, title, url, history: [{ view, url, title }], hi: 0 };
+/* A tab is what a real browser has: an id, a live URL, a page rendered by
+   the native engine, and its own back/forward stack. Zanik's own screens
+   (home, files, settings, tools…) are chrome panels, like Chrome's side
+   panel — they are never tabs. */
+function createTab(view_ = 'home', title = 'New Tab', url = '') {
+  const tab = { id: uid(), view: view_, title: title || 'New Tab', url: url || '', homeUrl: url || '', canBack: false, canForward: false, loading: false, _loadedUrl: null };
   tabs.push(tab); activeTabId = tab.id;
-  renderTabs(); go(view, { url, title, push: false });
+  incognito = false; document.body.classList.remove('incognito');
+  renderTabs();
+  if (view_ === 'web' && url) {
+    go('web', { url, title: tab.title, push: false });
+    engineNavigate(tab, url);
+  } else {
+    go('home', { push: false });
+    if (Engine.available) Engine.hide?.();
+  }
   return tab;
 }
 function currentTab() { return tabs.find(t => t.id === activeTabId); }
+
 function renderTabs() {
-  const box = $('#tabs'); box.innerHTML = '';
+  const box = $('#tabs'); if (!box) return;
+  box.innerHTML = '';
   tabs.forEach(t => {
     const n = el('div', 'tab' + (t.id === activeTabId ? ' active' : ''));
     n.draggable = true;
-    n.innerHTML = `<div class="fav">${t.view === 'home' ? '⚡' : (t.view === 'web' || t.view === 'search') ? '🌐' : '📄'}</div>
-      <span class="t">${esc(t.title || 'New Tab')}</span><button class="x" title="Close">✕</button>`;
+    const icon = t.view === 'web' ? (t.loading ? '◌' : '🌐') : (t.url ? '🔎' : '⚡');
+    n.innerHTML = `<div class="fav">${icon}</div>
+      <span class="t">${esc(t.title || hostOf(t.url) || 'New Tab')}</span><button class="x" title="Close tab">✕</button>`;
+    n.title = t.url || 'New Tab';
     n.onclick = e => { if (e.target.classList.contains('x')) { closeTab(t.id); return; } activateTab(t.id); };
-    n.onauxclick = e => { if (e.button === 1) closeTab(t.id); };
+    n.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeTab(t.id); } };
+    n.ondragstart = e => { try { e.dataTransfer.setData('text/zanik-tab', t.id); } catch { } };
+    n.ondragover = e => e.preventDefault();
+    n.ondrop = e => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/zanik-tab'); if (!id || id === t.id) return;
+      const from = tabs.findIndex(x => x.id === id), to = tabs.findIndex(x => x.id === t.id);
+      if (from < 0 || to < 0) return;
+      const [moved] = tabs.splice(from, 1); tabs.splice(to, 0, moved); renderTabs();
+    };
     box.appendChild(n);
   });
 }
+
+/* Switching tabs is instant and exact: the engine keeps every tab's page
+   alive, so a switch never reloads, never loses scroll position, and never
+   touches another tab's history. */
 function activateTab(id) {
-  activeTabId = id; const t = currentTab(); if (!t) return;
-  renderTabs(); go(t.view, { url: t.url, title: t.title, push: false, restore: true });
+  const t = tabs.find(x => x.id === id); if (!t) return;
+  activeTabId = id;
+  renderTabs();
+  syncChromeFromTab(t);
+  $('#webBar')?.classList.remove('hidden');
+  if (t.view === 'web' && t.url) {
+    view = 'web';
+    $$('.page').forEach(p => p.classList.remove('active'));
+    $$('.side-nav button').forEach(b => b.classList.toggle('active', b.dataset.page === 'web'));
+    showNativeStage(true);
+    if (Engine.available) { Engine.activate(t.id); Engine.show?.(); }
+    else webNavigate(t, t.url, true);
+  } else {
+    go('home', { push: false });
+    if (Engine.available) Engine.hide?.();
+  }
 }
+
+function syncChromeFromTab(t) {
+  if (!t) return;
+  $('#omnibox').value = t.url || '';
+  $('#lockIcon').textContent = t.secure ? '🔒' : (String(t.url).startsWith('http:') ? '⚠️' : '🌐');
+  $('#backBtn').classList.toggle('on', !!t.canBack);
+  $('#fwdBtn').classList.toggle('on', !!t.canForward);
+  $('#reloadBtn').textContent = t.loading ? '✕' : '↻';
+  $('#reloadBtn').title = t.loading ? 'Stop loading' : 'Reload';
+  const wt = $('#webTitle'); if (wt) wt.textContent = t.title || hostOf(t.url) || 'Page';
+}
+
 function closeTab(id) {
   const i = tabs.findIndex(t => t.id === id); if (i < 0) return;
+  if (Engine.available) Engine.close(id);
+  const wasActive = id === activeTabId;
   tabs.splice(i, 1);
   if (!tabs.length) { createTab(); return; }
-  if (activeTabId === id) activeTabId = tabs[Math.max(0, i - 1)].id;
-  renderTabs(); const t = currentTab(); go(t.view, { url: t.url, title: t.title, push: false });
+  if (wasActive) activeTabId = tabs[Math.min(i, tabs.length - 1)].id;
+  renderTabs();
+  activateTab(activeTabId);
 }
 
 /* ========================= NAVIGATION ======================== */
-const PAGE_TITLES = { home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore',
-  calc: 'Calculator', translate: 'Translate', maps: 'Maps', ai: 'Ask Zanik AI', yt: 'YouTube', mail: 'Mail' };
+const PAGE_TITLES = {
+  home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore',
+  calc: 'Calculator', translate: 'Translate', maps: 'Maps', ai: 'Ask Zanik AI', yt: 'YouTube', mail: 'Mail'
+};
 
+/* go() paints one of Zanik's own pages. A web page is never one of them: it
+   lives on the native surface, so switching to any tool hides that surface
+   (the page stays alive in the engine, exactly like a background tab). */
 function go(view_, opts = {}) {
   const { url = '', title = '', push = true, restore = false } = opts;
   view = view_;
   $$('.page').forEach(p => p.classList.remove('active'));
   const page = $('#page-' + view_); if (page) page.classList.add('active');
   $$('.side-nav button').forEach(b => b.classList.toggle('active', b.dataset.page === view_));
+  $('#webBar')?.classList.toggle('hidden', view_ !== 'web');
 
-  if (view_ === 'web') {
-    showWeb(url, title);
-  } else if (view_ === 'search') {
-    // handled by doSearch
-  }
-  // tab bookkeeping
   const t = currentTab();
-  if (t) {
-    t.view = view_; t.url = url; t.title = title || PAGE_TITLES[view_] || 'Zanik';
-    if (push && !restore) {
-      t.history = t.history.slice(0, t.hi + 1);
-      t.history.push({ view: view_, url, title: t.title });
-      t.hi = t.history.length - 1;
-    }
-    renderTabs();
+
+  // a real page always goes to the engine — never into an element of this page
+  if (t && view_ === 'web' && url && !restore && t._loadedUrl !== url) {
+    if (title) t.title = title;
+    engineNavigate(t, url);
+    return;
   }
-  if (!incognito && (view_ === 'web' || view_ === 'search') && url) addHistory({ url, title: title || url });
-  $('#menuPop').classList.add('hidden');
+
+  const nativeOn = view_ === 'web' && !!url;
+  showNativeStage(nativeOn);
+  if (Engine.available) { if (nativeOn) Engine.show?.(); else Engine.hide?.(); }
+
+  if (t && view_ === 'web' && url) {
+    t.url = url; t.view = 'web';
+    if (title) t.title = title;
+    syncChromeFromTab(t); renderTabs();
+  }
+  if (!restore && view_ === 'web' && url && !incognito) addHistory({ url, title: title || hostOf(url) || url });
+  if (!restore && view_ === 'search' && url && !incognito) addHistory({ url, title: title || url });
+
+  $('#menuPop')?.classList.add('hidden');
   if (view_ === 'files') renderFiles();
   if (view_ === 'history') renderHistory();
   if (view_ === 'bookmarks') renderBookmarks();
@@ -1367,14 +1498,70 @@ function go(view_, opts = {}) {
   if (view_ === 'ai') initAI();
   if (view_ === 'yt') initYT();
   if (view_ === 'mail') initMail();
-  $('#main').scrollTop = 0;
+  if (view_ !== 'web') { const m = $('#main'); if (m) m.scrollTop = 0; }
 }
-function back() { const t = currentTab(); if (!t || t.hi <= 0) return; t.hi--; const h = t.history[t.hi]; go(h.view, { url: h.url, title: h.title, push: false, restore: true }); }
-function forward() { const t = currentTab(); if (!t || t.hi >= t.history.length - 1) return; t.hi++; const h = t.history[t.hi]; go(h.view, { url: h.url, title: h.title, push: false, restore: true }); }
-function reload() { if (view === 'web') { const f = $('#webFrame'); f.src = f.src; } else if (view === 'search') doSearch($('#searchInput').dataset.q || '', true); else go(view, { push: false }); }
-function home() { go('home'); $('#searchInput').value = ''; $('#omnibox').value = ''; }
 
-/* ========================== WEB VIEW ========================= */
+/* The engine owns a web page's history, so Back/Forward/Reload/Home drive the
+   engine's own stack — the same calls Chrome makes. Without an engine (the
+   plain web build) they drive the real window that holds the page. */
+function back() {
+  const t = currentTab(); if (!t) return;
+  if (t.view === 'web') {
+    if (Engine.available) { Engine.back(t.id); return; }
+    const w = webWindows.get(t.id);
+    if (w && !w.closed) { try { w.history.back(); return; } catch { } }
+    toast('Back works inside the Zanik app window');
+    return;
+  }
+  if (view === 'search') { go('home'); return; }
+  toast('Nothing to go back to');
+}
+function forward() {
+  const t = currentTab(); if (!t) return;
+  if (t.view === 'web') {
+    if (Engine.available) { Engine.forward(t.id); return; }
+    const w = webWindows.get(t.id);
+    if (w && !w.closed) { try { w.history.forward(); return; } catch { } }
+    toast('Forward works inside the Zanik app window');
+    return;
+  }
+  toast('Nothing to go forward to');
+}
+function reload() {
+  const t = currentTab(); if (!t) return;
+  if (t.view === 'web') {
+    if (Engine.available) { Engine.reload(t.id); return; }
+    const w = t && webWindows.get(t.id);
+    if (w && !w.closed) { try { w.location.reload(); return; } catch { } }
+    if (t.url) webNavigate(t, t.url, false);
+    return;
+  }
+  if (view === 'search') doSearch($('#searchInput').dataset.q || '', true);
+  else go(view, { push: false, restore: true });
+}
+function home() {
+  const t = currentTab();
+  const input = $('#searchInput'); if (input) input.value = '';
+  if (t && t.view === 'web' && Engine.available) {
+    // a real browser's Home: back to the tab's start page
+    const start = t.homeUrl || homeUrlForTab(t);
+    engineNavigate(t, start);
+    return;
+  }
+  if (t && t.view === 'web' && !Engine.available) {
+    // web build: the page is in its own window, so "home" is Zanik's new tab
+    go('home'); showNativeStage(false);
+    return;
+  }
+  go('home');
+  if (Engine.available) Engine.hide?.();
+}
+
+/* ========================== WEB VIEW =========================
+   The page surface is a native engine view (Chromium on desktop,
+   WebView on Android). The plain web build has no engine, so it hands
+   real navigation to a top-level window — never to an iframe. */
+
 function renderEngineQuick() {
   const box = $('#engineQuick'); if (!box) return;
   box.innerHTML = '';
@@ -1384,87 +1571,236 @@ function renderEngineQuick() {
       cfg.engine = k; saveCfg(); renderEngineQuick();
       const q = $('#omnibox').value.trim() || store.get('lastSearch', '');
       if (q && !/^https?:/i.test(q)) searchWeb(q);
-      else { toast('Search engine: ' + e.name + ' — type in the address bar'); }
+      else toast('Search engine: ' + e.name + ' — type in the address bar');
     };
     box.appendChild(b);
   });
 }
-const PROXIES = [
-  u => 'https://r.jina.ai/' + u,
-  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
-];
-let webMode = 'direct';
-
 function showWeb(url, title) {
   renderEngineQuick();
-  const frame = $('#webFrame'), fb = $('#frameFallback');
+  const tab = currentTab(); if (!tab) return;
+  if (!url) url = homeUrlForTab(tab);
   $('#webTitle').textContent = title || hostOf(url) || url;
   $('#omnibox').value = url;
-  fb.classList.add('hidden'); frame.classList.remove('hidden');
-  if (!url) return;
-  webMode = 'direct';
-  frame.src = url;
-  clearTimeout(showWeb._t);
-  showWeb._t = setTimeout(() => {
-    const host = hostOf(url);
-    const blocked = /(^|\.)(google|youtube|facebook|instagram|twitter|x|amazon|linkedin|netflix|reddit|github|gmail|whatsapp|apple|microsoft|outlook|yahoo|proton)\./.test(host);
-    if (blocked) showFrameFallback(url, host);
-  }, 1100);
+  $('#lockIcon').textContent = '🔒';
+  engineNavigate(tab, url);
 }
-function showFrameFallback(url, host) {
-  const frame = $('#webFrame'), fb = $('#frameFallback');
-  frame.classList.add('hidden'); fb.classList.remove('hidden');
-  $('#fbTitle').textContent = (host || 'This site') + ' blocks embedding';
-  $('#fbText').innerHTML = `Sites like <b>${esc(host || url)}</b> send <code>X-Frame-Options: DENY</code>, so no website can show them in a frame (Chrome behaves the same). Use one of these instead:`;
-  $('#fallbackOpen').onclick = () => window.open(url, '_blank', 'noopener');
-  $('#fallbackCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } };
-  $('#fallbackProxy').onclick = () => loadViaProxy(url);
-  $('#fbNote').innerHTML = host && /google\./.test(host)
-    ? 'Zanik has built-in <a href="#" id="fbGotoSearch">search</a>, <a href="#" id="fbGotoMaps">maps</a> and <a href="#" id="fbGotoTr">translate</a> that work offline-ish and always load.'
-    : 'Google search, YouTube, Maps, Translate and Mail all have working built-in versions in the sidebar.';
-  const gs = $('#fbGotoSearch'), gm = $('#fbGotoMaps'), gt = $('#fbGotoTr');
-  if (gs) gs.onclick = e => { e.preventDefault(); go('search'); };
-  if (gm) gm.onclick = e => { e.preventDefault(); go('maps'); };
-  if (gt) gt.onclick = e => { e.preventDefault(); go('translate'); };
+
+/* One entry point for the address bar: real URL → engine; words → search.
+   This is exactly what a desktop browser does on Enter. */
+function navigateFromOmnibox(input) {
+  const v = String(input || '').trim();
+  if (!v) return;
+  openUrl(v);
 }
-async function loadViaProxy(url) {
-  const frame = $('#webFrame'), fb = $('#frameFallback');
-  toast('🛰 Loading through reader proxy…');
-  fb.classList.add('hidden'); frame.classList.remove('hidden');
-  webMode = 'proxy';
-  let tried = 0;
-  const tryNext = () => {
-    if (tried >= PROXIES.length) { showFrameFallback(url, hostOf(url)); toast('Proxy unavailable — try “Open site”'); return; }
-    const p = PROXIES[tried++];
-    frame.onload = () => {
-      // jina renders markdown as text; allorigins rewrites html. If empty, try next.
-      try {
-        const d = frame.contentDocument;
-        if (d && d.body && d.body.innerText.trim().length < 40) tryNext();
-        else { $('#webTitle').textContent = '🛰 ' + (hostOf(url) || url); }
-      } catch { $('#webTitle').textContent = '🛰 ' + (hostOf(url) || url); }
-    };
-    frame.src = p(url);
-  };
-  tryNext();
+
+/* Is this something a browser should open as a page, or a search? */
+function looksLikeUrl(v) {
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ||
+    /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(v) ||
+    (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v) && !v.includes(' ') && !v.endsWith('.'));
 }
+
+/* A real navigation, the way a browser does it: the active tab loads the URL.
+   Only if there is no tab at all do we create one. */
 function openUrl(input, opts = {}) {
-  let url = input.trim(); if (!url) return;
-  if (!/^https?:\/\//i.test(url)) {
-    if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(url) && !url.includes(' ')) url = 'https://' + url;
-    else return searchWeb(url);
+  let url = String(input || '').trim();
+  if (!url) return;
+  if (/^mailto:|^tel:/i.test(url)) { try { location.href = url; } catch { } toast('Opening your mail app…'); return; }
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    if (looksLikeUrl(url)) url = 'https://' + url;
+    else {
+      const e = ENGINES[cfg.engine] || ENGINES.google;
+      // inside the app the search runs in the real engine, like any browser;
+      // the plain web build keeps Zanik's own instant-answer results page
+      if (Engine.available) { const t = currentTab(); if (t) { engineNavigate(t, e.url(url)); return; } }
+      searchWeb(url); return;
+    }
   }
-  // YouTube links play natively in Zanik
-  const ytId = ytIdFromUrl(url);
-  if (ytId && /youtu/.test(url)) {
-    go('yt');
-    setTimeout(() => {
-      $('#ytPlayer').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-      $('#ytMeta').innerHTML = `<b>YouTube video</b><p class="muted">${esc(url)}</p>`;
-    }, 200);
-    return;
+  // a YouTube link the user asked to play in Zanik's own player
+  if (opts.inAppYT) {
+    const ytId = ytIdFromUrl(url);
+    if (ytId) { go('yt'); setTimeout(() => ytPlay({ id: ytId, title: hostOf(url) }), 150); return; }
   }
-  go('web', { url, title: hostOf(url) });
+  const tab = currentTab();
+  if (tab) { engineNavigate(tab, url); if (opts.title) { tab.title = opts.title; renderTabs(); } return; }
+  createTab('web', opts.title || hostOf(url), url);
+}
+
+/* =====================================================================
+   🧠 NATIVE ENGINE BRIDGE
+   Zanik renders real pages with a real browser engine (Electron's
+   Chromium on desktop, Android WebView on mobile). The shell exposes:
+       window.ZanikEngine = {
+         platform: 'desktop'|'android',
+         open(tabId, url), activate(tabId), close(tabId),
+         back(tabId), forward(tabId), reload(tabId), stop(tabId),
+         find(text), zoom(delta), print(), useProxy(url)
+       }
+   and reports state back with:
+       window.__zvp({tabId, url, title, canBack, canForward, loading, secure, error})
+   No iframes are used anywhere: the engine paints the page, Zanik paints
+   the chrome around it — sidebar, tabs, omnibox, theme, animations.
+   ===================================================================== */
+const Engine = {
+  native: false,
+  platform: 'web',
+  get available() { return this.native && typeof window.ZanikEngine === 'object' && window.ZanikEngine !== null; },
+  detect() {
+    const e = window.ZanikEngine;
+    this.native = !!(e && typeof e.open === 'function');
+    this.platform = (e && e.platform) || 'web';
+    return this.native;
+  },
+  sync(tab) {
+    if (!this.available || !tab) return false;
+    const url = tab.url || homeUrlForTab(tab);
+    if (!url || tab.view !== 'web') return false;
+    if (tab._loadedUrl === url) { Engine.activate(tab.id); return true; }
+    tab._loadedUrl = url;
+    Engine.open(tab.id, url);
+    return true;
+  },
+  open: (...a) => window.ZanikEngine.open(...a),
+  activate: (...a) => window.ZanikEngine.activate(...a),
+  close: (...a) => window.ZanikEngine.close(...a),
+  back: (...a) => window.ZanikEngine.back(...a),
+  forward: (...a) => window.ZanikEngine.forward(...a),
+  reload: (...a) => window.ZanikEngine.reload(...a),
+  stop: (...a) => window.ZanikEngine.stop(...a),
+  show: () => window.ZanikEngine.show?.(),
+  hide: () => window.ZanikEngine.hide?.(),
+  find: (t) => window.ZanikEngine.find?.(t),
+  zoom: (d) => window.ZanikEngine.zoom?.(d),
+  print: () => window.ZanikEngine.print?.(),
+  useProxy(url) {
+    if (this.available && window.ZanikEngine.useProxy) return window.ZanikEngine.useProxy(url);
+    window.open('https://r.jina.ai/' + url, '_blank', 'noopener');
+    return true;
+  }
+};
+
+/* the engine reports navigation state here — for every navigation, every tab */
+window.__zvp = function (s) {
+  if (!s || !s.tabId) return;
+  const tab = tabs.find(t => t.id === s.tabId);
+  if (!tab) return;
+  if (s.url) { tab.url = s.url; if (s.url !== 'about:blank' && !tab.homeUrl) tab.homeUrl = s.url; }
+  if (s.title) tab.title = s.title;
+  tab.canBack = !!s.canBack; tab.canForward = !!s.canForward;
+  tab.loading = !!s.loading; tab.secure = !!s.secure;
+  tab.error = s.error || null;
+  try { localStorage.setItem('zanik.lastUrl', s.url || ''); } catch { }
+  if (s.filtered) toast('🛡 Shield blocked ' + s.filtered + ' tracker' + (s.filtered > 1 ? 's' : ''));
+  if (s.tabId !== activeTabId) { renderTabs(); return; }
+  if (s.url) $('#omnibox').value = s.url;
+  syncChromeFromTab(tab);
+  if (tab.view === 'web') setActiveNav('web');
+  renderTabs();
+  if (!s.internal && s.url && !incognito && s.title) addHistory({ url: s.url, title: s.title });
+};
+
+/* what a brand-new tab points at */
+function homeUrlForTab(tab) {
+  if (tab && tab.homeUrl) return tab.homeUrl;
+  return cfg.engine === 'google' ? 'https://www.google.com/' : (ENGINES[cfg.engine] || ENGINES.google).home;
+}
+
+/* Navigate a tab to a URL through the native engine */
+function engineNavigate(tab, url) {
+  url = String(url || '').trim();
+  if (!url) return;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url.replace(/^\/+/, '');
+  if (!tab.homeUrl) tab.homeUrl = url;
+  tab.url = url; tab.view = 'web';
+  if (tab._loadedUrl !== url) tab.title = hostOf(url) || url;
+  tab._loadedUrl = null;          // Engine.sync() performs the real load
+  $('#webBar')?.classList.remove('hidden');
+  $('#webTitle').textContent = tab.title || hostOf(url);
+  $('#omnibox').value = url;
+  showNativeStage(true);
+  if (Engine.available) { Engine.sync(tab); Engine.show?.(); }
+  else webFallbackNavigate(url);
+  renderTabs();
+  if (!incognito) addHistory({ url, title: tab.title });
+  try { localStorage.setItem('zanik.lastUrl', url); } catch { }
+}
+
+/* Show/hide the native page surface. When it is hidden, Zanik's own pages
+   (home, tools, settings) paint normally underneath — like a browser whose
+   sidebar tab took over. The page itself keeps running in the engine. */
+function showNativeStage(show = true) {
+  const stage = $('#nativeStage');
+  const native = !!(show && Engine.available);       // a real engine paints here
+  if (stage) stage.classList.toggle('hidden', !show); // web build shows the notice here
+  const on = native;
+  document.body.classList.toggle('native-web', on);
+  document.body.classList.toggle('has-native-view', on);
+  syncEngineGeometry();
+  const openBtn = $('#webOpen');
+  if (openBtn) openBtn.classList.toggle('hidden', on);   // already a native page
+  const notice = $('#webNotice');
+  if (notice) {
+    const showNotice = !!show && !Engine.available;
+    notice.classList.toggle('hidden', !showNotice);
+    if (showNotice) renderWebNotice();
+  }
+  setActiveNav(on ? 'web' : (view || 'home'));
+}
+
+/* highlight the matching sidebar entry (a page, or the live web tab) */
+function setActiveNav(name) {
+  $$('.side-nav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+}
+
+/* measured, not guessed: the CSS placement and the engine's native view use
+   exactly the same numbers, so the page is always flush under the chrome. */
+let _lastGeom = '';
+function syncEngineGeometry() {
+  const chrome = $('#chrome');
+  const side = $('#sidebar');
+  const zen = document.body.classList.contains('zen');
+  const mobile = innerWidth <= 760;
+  const top = (chrome && !zen) ? Math.round(chrome.getBoundingClientRect().bottom) : 0;
+  const left = (mobile || zen || !side) ? 0 : Math.round(side.getBoundingClientRect().right);
+  document.documentElement.style.setProperty('--stage-top', top + 'px');
+  document.documentElement.style.setProperty('--stage-left', left + 'px');
+  const key = top + 'x' + left + 'x' + innerWidth + 'x' + innerHeight;
+  if (key === _lastGeom) return;
+  _lastGeom = key;
+  if (Engine.available) window.ZanikEngine.setChrome?.(top, left);
+}
+
+/* the page bar lives in the chrome: its ids can be re-rendered, so wire fresh */
+function hideWebBar() { $('#webBar')?.classList.add('hidden'); showNativeStage(false); }
+
+/* Honest web-build panel: this page cannot host a site's engine, so the site
+   was opened in a real browser window. No fake "loading…" and no iframe. */
+function renderWebNotice() {
+  const box = $('#webNotice');
+  if (!box) return;
+  const tab = currentTab();
+  const url = tab?.url || '';
+  const host = hostOf(url) || url || 'this site';
+  if (box.dataset.host === host) { box.classList.remove('hidden'); return; }
+  box.dataset.host = host;
+  box.innerHTML = `<div class="notice-card">
+    <b>🌐 ${esc(host)} opened in a real browser window</b>
+    <p>Zanik’s web version runs <i>inside</i> your browser tab, and browsers only allow
+    <code>&lt;iframe&gt;</code> embeds — which Google, YouTube and most sites refuse.
+    So this page opened top-level, at full speed, with its own login and video.</p>
+    <p class="muted">The <b>Zanik app</b> renders pages <i>inside</i> Zanik with a native
+    engine — truly independent tabs, same design, no frames. That’s the .exe and .apk.</p>
+    <div class="fb-actions">
+      <button class="btn primary" id="webOpen">Open page ↗</button>
+      <button class="btn" id="webTryProxy">🛰 Reader mode</button>
+      <a class="btn" href="downloads.html" target="_blank" rel="noopener">⬇ Get the app</a>
+      <button class="btn ghost" id="webClose">Back to Zanik</button>
+    </div></div>`;
+  $('#webOpen').onclick = () => { if (url) window.open(url, '_blank', 'noopener'); };
+  $('#webTryProxy').onclick = () => { if (url) Engine.useProxy(url); };
+  $('#webClose').onclick = () => { box.classList.add('hidden'); hideWebBar(); go('home'); };
+  box.classList.remove('hidden');
 }
 
 /* ========================== HISTORY ========================== */
@@ -1608,10 +1944,11 @@ async function searchWeb(q) {
   $('#searchMeta').textContent = 'Beast search · ' + e.name + ' · instant results';
   $('#searchResults').innerHTML = '<div class="muted">Searching the web…</div>';
   $('#aiAnswer').classList.add('hidden');
-  $('#searchGoogle').onclick = () => window.open(e.url(q), '_blank');
+  $('#searchGoogle').onclick = () => openUrl(e.url(q));
   $('#searchInput').dataset.q = q;
   $('#omnibox').value = q;
-  const tab = currentTab(); tab.title = q + ' — Search'; tab.url = e.url(q); renderTabs();
+  const tab = currentTab();
+  if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
   addHistory({ url: e.url(q), title: q });
   store.set('lastSearch', q);
 
@@ -1648,7 +1985,7 @@ function renderWiki(pages, fromCache) {
       <div style="display:flex;gap:12px;align-items:flex-start">${p.thumb ? `<img src="${esc(p.thumb)}" loading="lazy" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex:none;border:1px solid var(--border)">` : ''}
       <div style="min-width:0"><a href="${esc(p.url || '#')}" target="_blank" rel="noopener">${esc(p.title)}</a>
       <p>${esc((p.extract || 'No preview available.').slice(0, 320))}</p></div></div>`;
-    d.querySelector('a').onclick = ev => { ev.preventDefault(); go('web', { url: p.url, title: p.title }); };
+    d.querySelector('a').onclick = ev => { ev.preventDefault(); openUrl(p.url, { title: p.title }); };
     results.appendChild(d);
   });
   $('#searchMeta').textContent = `${pages.length} results · ${fromCache ? 'cached for offline' : 'live'} · open web`;
@@ -2153,22 +2490,34 @@ async function ytSearch(q) {
     box.innerHTML = `<div class="empty" style="padding:18px"><div class="empty-icon">📺</div>
       <p class="muted">YouTube's results page didn't respond in-app. Paste a video link in the address bar to watch it here.</p>
       <button class="btn primary small" id="ytOpenWeb">Open YouTube search ↗</button></div>`;
-    const b = $('#ytOpenWeb'); if (b) b.onclick = () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
+    const b = $('#ytOpenWeb'); if (b) b.onclick = () => openUrl('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
   }
 }
 function ytPlay(v) {
+  // in the apps the real YouTube page runs in the native engine; the web build
+  // uses YouTube's official player embed (an embed that YouTube allows).
+  if (Engine.available) {
+    const tab = currentTab();
+    if (tab) { engineNavigate(tab, 'https://www.youtube.com/watch?v=' + v.id); return; }
+  }
   $('#ytPlayer').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="${esc(v.title)}"></iframe>`;
+  const openVideo = () => {
+    const t = currentTab();
+    if (t) { engineNavigate(t, 'https://www.youtube.com/watch?v=' + v.id); return; }
+    window.open('https://www.youtube.com/watch?v=' + v.id, '_blank', 'noopener');
+  };
   $('#ytMeta').innerHTML = `<b>${esc(v.title)}</b><p class="muted">${esc(v.channel || '')}${v.views ? ' · ' + esc(v.views) : ''}</p>
-    <div class="row" style="margin-top:6px"><button class="btn tiny" id="ytOpen">Open on YouTube ↗</button><button class="btn tiny" id="ytCopy">📋 Copy link</button></div>`;
-  $('#ytOpen').onclick = () => window.open('https://www.youtube.com/watch?v=' + v.id, '_blank');
-  $('#ytCopy').onclick = async () => { try { await navigator.clipboard.writeText('https://youtu.be/' + v.id); toast('Link copied'); } catch { } };
+    <div class="row" style="margin-top:6px"><button class="btn tiny" id="ytOpen">▶ Watch full page</button><button class="btn tiny" id="ytCopy">📋 Copy link</button></div>`;
+  const yo = $('#ytOpen'), yc = $('#ytCopy');
+  if (yo) yo.onclick = openVideo;
+  if (yc) yc.onclick = async () => { try { await navigator.clipboard.writeText('https://youtu.be/' + v.id); toast('Link copied'); } catch { } };
 }
 
 /* ===================== ✉️ MAIL ===================== */
 function initMail() {
   if (initMail._on) return; initMail._on = true;
-  $$('.mail-provider').forEach(b => b.onclick = () => window.open(b.dataset.mail, '_blank', 'noopener'));
-  $('#mailOpenBtn').onclick = () => window.open('https://mail.google.com', '_blank', 'noopener');
+  $$('.mail-provider').forEach(b => b.onclick = () => openUrl(b.dataset.mail));
+  $('#mailOpenBtn').onclick = () => openUrl('https://mail.google.com');
   $('#mailSend').onclick = () => {
     const to = $('#mailTo').value.trim(), sub = $('#mailSubject').value, body = $('#mailBody').value;
     if (!to) { toast('Add a recipient first'); $('#mailTo').focus(); return; }
@@ -2486,6 +2835,40 @@ $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m)
 function init() {
   applyConfig();
 
+  // 🧠 who is hosting us? (Electron desktop / Android WebView / plain web)
+  Engine.detect();
+  window.__zNoticeDismissed = store.get('noticeDismissed', false);
+
+  if (Engine.available) {
+    document.body.classList.add('has-native-chrome');
+    const E = window.ZanikEngine;
+    if (E.onState) E.onState(s => window.__zvp(s));
+    if (E.onOpenTab) E.onOpenTab(url => { createTab('web', hostOf(url), url); });
+    if (E.onDownload) E.onDownload(d => {
+      downloads.unshift({ id: uid(), name: d.name, size: 0, time: Date.now(), source: 'Downloaded → ' + (d.path || '') });
+      downloads = downloads.slice(0, 200); store.set('downloads', downloads);
+      const b = $('#dlBadge'); if (b) { b.textContent = downloads.length; b.classList.remove('hidden'); }
+      toast('⬇ Downloaded ' + d.name);
+    });
+    // tell the engine exactly where the chrome ends and the sidebar starts,
+    // so the page surface sits flush under the omnibox and never covers it
+    syncEngineGeometry();
+    addEventListener('resize', syncEngineGeometry);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(syncEngineGeometry).observe($('#chrome'));
+    document.addEventListener('fullscreenchange', () => setTimeout(syncEngineGeometry, 250));
+    document.body.classList.add('engine-ready');
+
+    // the engine just booted: show its empty state, not a blank void
+    E.hide?.();
+  } else {
+    // plain web build: say it once, honestly, and let it be dismissed
+    if (!window.__zNoticeDismissed) {
+      window.__zNoticeDismissed = true;
+      store.set('noticeDismissed', true);
+      setTimeout(() => toast('💡 Native page rendering lives in the Zanik app (⬇ Get Apps) — this web version opens sites in a real window', 5200), 1200);
+    }
+  }
+
   // accounts
   if (!accounts.length) accounts = [];
   renderChromeProfile();
@@ -2543,14 +2926,14 @@ function init() {
       const sel = $('.suggest .sel');
       const v = sel ? sel.dataset.v : omni.value;
       sug.classList.add('hidden');
-      if (sel?.dataset.type === 'url') openUrl(v); else searchWeb(v);
+      navigateFromOmnibox(v);
       omni.blur();
     } else if (e.key === 'Escape') { sug.classList.add('hidden'); omni.blur(); }
   });
   document.addEventListener('click', e => { if (!e.target.closest('.omnibox-wrap')) $('#suggest').classList.add('hidden'); });
 
   // main buttons
-  $('#backBtn').onclick = back; $('#fwdBtn').onclick = forward; $('#reloadBtn').onclick = reload; $('#homeBtn').onclick = home;
+  $('#backBtn').onclick = back; $('#fwdBtn').onclick = forward; $('#homeBtn').onclick = home;
   $('#newTabBtn').onclick = () => createTab();
   $('#zenBtn').onclick = () => { document.body.classList.toggle('zen'); toast(document.body.classList.contains('zen') ? 'Zen mode — press ◎ or Esc to exit' : 'Chrome restored'); };
   $('#fullBtn').onclick = toggleFull;
@@ -2573,14 +2956,24 @@ function init() {
   $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '⚡ Turbo speed on' : 'Turbo speed off'); };
 
   // home search
-  $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value; if (q) searchWeb(q); };
+  $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
   $('#homeCalcBtn').onclick = () => go('calc');
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
-  $('#webClose').onclick = () => back();
-  $('#webTryProxy').onclick = () => { const u = currentTab()?.url; if (u) loadViaProxy(u); };
-  $('#fallbackOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
-  $('#webOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
+  $('#webOpen').onclick = () => {
+    const u = currentTab()?.url;
+    if (!u) { toast('Nothing open yet'); return; }
+    window.open(u, '_blank', 'noopener');
+  };
+  $('#webClose').onclick = () => { hideWebBar(); go('home'); };
+  $('#webTryProxy').onclick = () => { const u = currentTab()?.url; if (u) Engine.useProxy(u); };
+  $('#findBtn').onclick = toggleFind;
+  $('#findInput').oninput = e => { if (Engine.available) Engine.find(e.target.value); };
+  $('#findClose').onclick = toggleFind;
+  $('#zoomInBtn').onclick = () => Engine.available ? Engine.zoom(1) : webZoom(1);
+  $('#zoomOutBtn').onclick = () => Engine.available ? Engine.zoom(-1) : webZoom(-1);
+  $('#printBtn').onclick = () => Engine.available ? Engine.print() : window.print();
+  $('#reloadBtn').onclick = reload;
 
   // bookmark & share
   $('#bookmarkBtn').onclick = () => {
@@ -2718,9 +3111,19 @@ function init() {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
     else if (mod && e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(activeTabId); }
-    else if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); $('#omnibox').focus(); }
+    else if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); $('#omnibox').focus(); $('#omnibox').select(); }
+    else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFind(); }
+    else if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); Engine.available ? Engine.zoom(1) : webZoom(1); }
+    else if (mod && e.key === '-') { e.preventDefault(); Engine.available ? Engine.zoom(-1) : webZoom(-1); }
+    else if (mod && e.key === '0') { e.preventDefault(); if (!Engine.available) { webZoomLevel = 100; webZoom(0); } }
+    else if (mod && e.key === 'r') { e.preventDefault(); reload(); }
+    else if (mod && e.key === 'p') { e.preventDefault(); Engine.available ? Engine.print() : window.print(); }
     else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); go('home'); $('#searchInput').focus(); }
-    else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); incognito = true; document.body.classList.add('incognito'); createTab(); toast('🕶 Incognito tab'); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') {
+      e.preventDefault(); incognito = true; document.body.classList.add('incognito');
+      createTab('web', 'Incognito', 'https://www.google.com/');
+      toast('🕶 Incognito tab — history paused');
+    }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); }
     else if (e.key === 'Escape') {
       if (document.body.classList.contains('zen')) { document.body.classList.remove('zen'); }
@@ -2756,7 +3159,7 @@ function showSuggest(v) {
   const add = (txt, val, type, right) => {
     const d = el('div', null, `<span class="ic">${type === 'url' ? '🌐' : type === 'hist' ? '🕘' : '🔍'}</span>${esc(txt)}<small>${right || ''}</small>`);
     d.dataset.v = val; d.dataset.type = type === 'url' ? 'url' : 'search';
-    d.onclick = () => { box.classList.add('hidden'); type === 'url' ? openUrl(val) : searchWeb(val); };
+    d.onclick = () => { box.classList.add('hidden'); navigateFromOmnibox(val); };
     box.appendChild(d);
   };
   const isUrl = /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v) && !v.includes(' ');
@@ -2772,6 +3175,22 @@ function showSuggest(v) {
     box.lastChild.onclick = () => { box.classList.add('hidden'); go('customize'); };
   }
   box.classList.remove('hidden');
+}
+
+/* find in page */
+function toggleFind() {
+  const bar = $('#findBar');
+  const open = bar.classList.toggle('hidden') === false;
+  if (open) { $('#findInput').focus(); $('#findInput').select(); }
+  else if (Engine.available) Engine.find('');
+}
+/* zoom fallback for the plain web build */
+let webZoomLevel = +(store.get('webZoom', 100));
+function webZoom(d) {
+  webZoomLevel = Math.min(200, Math.max(50, webZoomLevel + d * 10));
+  store.set('webZoom', webZoomLevel);
+  document.documentElement.style.zoom = Engine.available ? '' : (webZoomLevel / 100);
+  toast('Zoom ' + webZoomLevel + '%');
 }
 
 /* full screen */

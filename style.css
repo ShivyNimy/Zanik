@@ -292,18 +292,6 @@ select{background:var(--panel);border:1px solid var(--border);border-radius:9px;
 .row-check input{accent-color:var(--accent);width:15px;height:15px;flex:none}
 #widgetToggles{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 
-/* web view */
-#page-web{display:none;flex-direction:column;height:100%;padding:0}
-#page-web.active{display:flex}
-.web-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border:1px solid var(--border);border-radius:9px;font-size:11.5px;color:var(--muted);margin-bottom:8px;flex:none}
-.spacer{flex:1}
-.frame-wrap{flex:1;position:relative;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border);background:#fff;min-height:0}
-#webFrame{width:100%;height:100%;border:0;background:#fff}
-.frame-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--bg2);padding:24px}
-.frame-fallback h3{font-size:15px}
-.frame-fallback p{font-size:12px;color:var(--muted);max-width:340px;line-height:1.55}
-.frame-fallback .empty-icon{font-size:32px}
-
 /* search */
 .results{display:flex;flex-direction:column;gap:14px;max-width:760px}
 .result{display:flex;flex-direction:column;gap:3px}
@@ -622,3 +610,74 @@ html.saver img{content-visibility:auto}
 /* ---- web view fallback actions ---- */
 .fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .frame-fallback code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.9em}
+
+
+/* ==================== NATIVE PAGE STAGE ====================
+   The real engine paints the current tab here (Electron WebContentsView /
+   Android WebView). Zanik keeps its chrome around it: sidebar, tabs,
+   omnibox, theme, motion. This element is a sibling of the shell so the
+   page is never inside Zanik's scroll container and never inside a frame. */
+.native-stage{position:fixed;left:var(--stage-left,210px);top:var(--stage-top,108px);right:0;bottom:0;z-index:20;display:flex;
+  background:
+    radial-gradient(900px 500px at 25% -10%, color-mix(in srgb,var(--accent) 16%,transparent), transparent 60%),
+    var(--bg);
+  overflow:hidden}
+.native-stage.hidden{display:none!important}
+
+/* while a page is on screen, the shell is only chrome: the page surface
+   fills everything below the omnibox row and right of the sidebar */
+body.native-web .shell{position:relative;z-index:40;background:transparent}
+body.native-web #sidebar{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px)}
+body.native-web #main{visibility:hidden}
+body.native-web #chrome{border-bottom:1px solid var(--border)}
+
+/* the loading veil: only while the engine has nothing to paint yet */
+.native-stage::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(700px 380px at 30% 20%, color-mix(in srgb,var(--accent) 14%,transparent), transparent 65%),
+    radial-gradient(600px 380px at 85% 80%, color-mix(in srgb,var(--accent2) 12%,transparent), transparent 65%);
+  opacity:.9
+}
+
+/* page bar (in the chrome) */
+.web-bar{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:6px 10px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-size:.72em;color:var(--muted)}
+.web-bar.hidden{display:none!important}
+.web-bar .web-ico{font-size:1.05em}
+.web-bar #webTitle{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.web-bar .spacer{flex:1}
+.web-bar .btn.tiny{padding:3px 8px}
+
+/* honest explanation when the plain web build can't host an engine */
+.web-notice{position:absolute;inset:0;display:grid;place-items:center;padding:18px;z-index:5;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);backdrop-filter:blur(8px)}
+.web-notice.hidden{display:none!important}
+.notice-card{max-width:540px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;box-shadow:var(--shadow);text-align:center;animation:fade .3s ease}
+.notice-card b{font-size:15px;display:block;margin-bottom:8px}
+.notice-card p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:10px}
+.notice-card code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.92em}
+.notice-card .fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+@media(max-width:760px){
+  .native-stage{left:0;bottom:56px}
+  .web-bar{margin:0 8px 6px}
+  .web-bar #webTitle{max-width:46vw}
+}
+
+/* find bar */
+.find-bar{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:5px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;max-width:420px;margin-left:auto}
+.find-bar.hidden{display:none!important}
+.find-bar input{flex:1;background:none;border:0;outline:0;font-size:12.5px;min-width:0}
+
+/* ============ native app: the engine paints the page ============
+   In the desktop and Android apps the page is rendered by the browser
+   engine, not by CSS. Zanik shows only its own chrome; the area below the
+   omnibox belongs to the engine, so nothing of Zanik's pages may flash or
+   scroll there. The sidebar and header stay fully interactive. */
+body.has-native-chrome{background:#0b0f1a}
+body.has-native-chrome.native-web #main{visibility:hidden;pointer-events:none}
+body.has-native-chrome.native-web #sidebar,
+body.has-native-chrome.native-web #chrome{position:relative;z-index:5}
+body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,transparent)}
