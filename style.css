@@ -932,3 +932,63 @@ body.zen .engine-strip{display:none!important}
   background:linear-gradient(140deg,var(--accent),var(--accent2));flex:none}
 .zglyph.zmark{width:34px;height:34px;border-radius:11px;font-size:18px}
 .zglyph.es-mark{width:18px;height:18px;font-size:11px}
+
+/* ============================================================
+   v4 — METASEARCH RESULTS
+   One query, several indexes. Content leads, the rail carries the
+   "more from Zanik" actions, and no single site can own the page.
+   ============================================================ */
+.search-body{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px;align-items:start}
+.search-rail{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.search-rail.hidden{display:none!important}
+.rail-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--hair);
+  border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px}
+.rail-card b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.rail-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;font-size:12.5px;text-align:left;
+  color:var(--text);border:1px solid transparent;transition:.14s}
+.rail-btn:hover{background:var(--panel2);border-color:color-mix(in srgb,var(--accent) 40%,var(--hair));transform:translateX(2px)}
+.src-counts{display:flex;flex-wrap:wrap;gap:6px}
+.src-counts:empty{display:none}
+.srcc{font-size:10.5px;padding:3px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--hair);color:var(--muted)}
+.srcc b{color:var(--text)}
+.search-rail .small{font-size:10.5px;line-height:1.5}
+
+/* results: cards get the new body layout (thumb + text) */
+.results.mixed{gap:12px}
+.result{display:flex;flex-direction:column;gap:8px;min-height:0;padding:15px 16px;
+  animation:rfade .34s ease both}
+@keyframes rfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.result .src{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-transform:none}
+.result .src .rtag{font-size:10px;color:var(--muted);background:var(--panel2);border:1px solid var(--hair);
+  padding:1px 7px;border-radius:99px;letter-spacing:.02em}
+.result .src .rhost{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+.rbody{display:flex;gap:13px;align-items:flex-start;min-width:0}
+.rtxt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.rthumb{width:64px;height:64px;border-radius:11px;object-fit:cover;flex:none;background:var(--panel2);
+  border:1px solid var(--hair)}
+.rthumb-ico{display:grid;place-items:center;font-size:22px}
+.r-hint,.rhint{font-size:10.5px;color:color-mix(in srgb,var(--accent) 80%,var(--muted))}
+#page-search .result a{font-size:15.4px;line-height:1.32;font-weight:650}
+#page-search .result p{font-size:12.4px;line-height:1.58;margin-top:2px;-webkit-line-clamp:3}
+.r-media .rthumb{width:72px;height:64px}
+.r-entity .rtag{color:color-mix(in srgb,var(--accent) 85%,var(--muted))}
+.r-world .rtag,.r-archive .rtag{color:var(--muted)}
+
+/* skeletons while the fan-out runs */
+.r-skel{min-height:96px;justify-content:center;gap:9px;animation:rpulse 1.15s ease-in-out infinite}
+.r-skel .sk{display:block;height:9px;border-radius:99px;background:linear-gradient(90deg,var(--panel2),var(--panel),var(--panel2));
+  background-size:220% 100%}
+.r-skel .sk1{width:42%}.r-skel .sk2{width:78%;height:13px}.r-skel .sk3{width:64%}
+@keyframes rpulse{0%{background-position:0 0}100%{background-position:220% 0}}
+
+@media(max-width:1100px){
+  .search-body{grid-template-columns:1fr}
+  .search-rail{position:static;order:2;flex-direction:row;flex-wrap:wrap}
+  .rail-card{flex:1 1 260px}
+}
+@media(max-width:760px){
+  .rthumb{width:52px;height:52px;border-radius:10px}
+  #page-search .result a{font-size:14.4px}
+  .result .src .rhost{max-width:100%}
+  .search-rail{display:none}
+}
