@@ -73,13 +73,13 @@ jobs:
         if: failure()
         run: |
           set +e
-          # workflow commands become check annotations, which stay readable
-          grep -E "error:|e: |What went wrong|> Task .*FAILED" /tmp/gradle.log | head -20 | while IFS= read -r line; do
-            msg=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/\n/%0A/g')
+          # emit the exact javac context (line, symbol, location) as annotations
+          grep -nE "error:|symbol:|location:" /tmp/gradle.log | head -24 | while IFS= read -r line; do
+            msg=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/ /g')
             echo "::error title=Android build::${msg}"
           done
           echo "---- first lines of the gradle log ----"
-          head -25 /tmp/gradle.log
+          head -20 /tmp/gradle.log
 
       - name: Publish APK to downloads/
         if: success()
