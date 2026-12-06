@@ -157,10 +157,16 @@ So Zanik does not try: **the iframe renderer is gone.**
 |---|---|
 | `Zanik.exe` (desktop) | Electron `WebContentsView` — full Chromium, **one per tab** |
 | `Zanik.apk` (Android) | Android System `WebView` — Chromium, **one per tab** |
-| `Zanik.html` / web | the real site in a **top-level window**; Zanik says so plainly |
+| `Zanik.html` / web | the real site in a **top-level window** — every search result and address-bar URL opens it on the spot; Zanik says so plainly |
 
-The apps keep Zanik's entire UI — sidebar, tabs, themes, animations, widgets —
-and paint the page in the native surface below the omnibox. Tabs are
+**Want YouTube, Google, Gmail, logins and video?** Use the `.exe` or `.apk`.
+Opening a browser tab is the one place no website on earth can render another
+site — that limit is the browser's, not Zanik's.
+
+The apps keep Zanik's entire UI — sidebar, tabs, themes, animations — and paint
+the page in the native surface below the omnibox. The home screen is deliberately
+bare (one search bar, three actions, your shortcuts); everything else lives on
+its own sidebar page. Tabs are
 independent: each has its own engine view, history and scroll position, so
 switching, Back/Forward, Reload, Home, Find, Zoom, Print and downloads all
 behave like a desktop browser.
