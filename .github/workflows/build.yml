@@ -1,0 +1,156 @@
+name: build-native
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "desktop/**"
+      - "index.html"
+      - "app.js"
+      - "style.css"
+      - "sw.js"
+      - "manifest.json"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- ANDROID APK
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Copy the browser into the APK assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html app.js style.css sw.js manifest.json android/app/src/main/assets/
+          cp icon-192.png android/app/src/main/assets/icon-192.png
+          cp icon-512.png android/app/src/main/assets/icon-512.png
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p downloads/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/android/Zanik-1.0.0-android.apk
+          ls -lh downloads/android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zanik-apk
+          path: downloads/android/Zanik-1.0.0-android.apk
+          if-no-files-found: error
+
+  # -------------------------------------------------------------- WINDOWS .EXE
+  exe:
+    name: Windows EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bundle the browser for offline use
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/web | Out-Null
+          Copy-Item index.html,app.js,style.css,sw.js,manifest.json,icon.svg,icon-192.png,icon-512.png -Destination desktop/web
+          Copy-Item icon-512.png desktop/icon.png
+
+      - name: Install toolchain
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build portable + installer EXE
+        working-directory: desktop
+        run: npx electron-builder --win portable nsis --x64 --publish never
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          mkdir -p downloads/desktop
+          shopt -s nullglob
+          for f in downloads/desktop/*.exe desktop/dist/*.exe; do
+            [ -f "$f" ] && cp "$f" downloads/desktop/ && echo "collected $f"
+          done
+          ls -lh downloads/desktop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zanik-exe
+          path: downloads/desktop/*.exe
+          if-no-files-found: error
+
+  # ------------------------------------------------------ PUBLISH TO DOWNLOADS
+  publish:
+    name: Publish to /downloads
+    needs: [apk, exe]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Stage files
+        run: |
+          mkdir -p downloads/android downloads/desktop downloads/portable
+          cp artifacts/zanik-apk/*.apk downloads/android/ 2>/dev/null || true
+          cp artifacts/zanik-exe/*.exe downloads/desktop/ 2>/dev/null || true
+          cp artifacts/zanik-exe/*.exe downloads/portable/ 2>/dev/null || true
+          ls -lh downloads/*
+
+      - name: Write build info
+        run: |
+          node -e '
+            const fs=require("fs"),p=require("path");
+            const info={built:new Date().toISOString(),commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,version:"1.0.0",files:{}};
+            for(const cat of ["android","desktop","portable"]){
+              for(const f of fs.readdirSync("downloads/"+cat)){
+                const st=fs.statSync(p.join("downloads",cat,f));
+                info.files[f]={category:cat,size:st.size,mb:+(st.size/1048576).toFixed(1)};
+              }
+            }
+            fs.writeFileSync("downloads/index.json",JSON.stringify(info,null,2));
+          '
+
+      - name: Commit build outputs
+        run: |
+          git config user.name "zanik-bot"
+          git config user.email "bot@zanik.app"
+          git add -f downloads
+          git commit -m "build: native packages (apk + exe) [skip ci]" || echo "nothing to commit"
+          git push

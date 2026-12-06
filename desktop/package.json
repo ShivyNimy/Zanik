@@ -1,0 +1,46 @@
+{
+  "name": "zanik",
+  "productName": "Zanik",
+  "version": "1.0.0",
+  "description": "Zanik — Beast Browser. Ultra-light browser, file hub & account manager.",
+  "main": "main.js",
+  "author": "Zanik",
+  "license": "MIT",
+  "homepage": "https://zanik.vercel.app",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable nsis --x64",
+    "dist:linux": "electron-builder --linux AppImage --x64"
+  },
+  "build": {
+    "appId": "app.zanik.browser",
+    "productName": "Zanik",
+    "artifactName": "Zanik-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "package.json",
+      "icon.png",
+      "web/**/*"
+    ],
+    "directories": { "output": "../../downloads/desktop", "buildResources": "." },
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Zanik"
+    },
+    "portable": { "artifactName": "Zanik-Portable-${version}.exe" },
+    "linux": { "target": ["AppImage"], "category": "Network", "icon": "icon.png" }
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  }
+}
