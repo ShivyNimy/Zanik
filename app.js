@@ -1118,7 +1118,11 @@ function init() {
   const filesPage = $('#page-files');
   filesPage.addEventListener('dragover', e => { e.preventDefault(); filesPage.style.outline = '2px dashed var(--accent)'; });
   filesPage.addEventListener('dragleave', () => filesPage.style.outline = '');
-  filesPage.addEventListener('drop', async e => { e.preventDefault(); filesPage.style.outline = ''; for (const f of [...e.dataTransfer.files]) await saveFile(f); toast('Files dropped'); });
+  filesPage.addEventListener('drop', async e => {
+    e.preventDefault(); e.stopPropagation(); filesPage.style.outline = '';
+    for (const f of [...e.dataTransfer.files]) await saveFile(f);
+    toast('Files dropped');
+  });
 
   // accounts
   $('#addAccountBtn').onclick = () => openAccountModal(PROVIDERS[0]);
