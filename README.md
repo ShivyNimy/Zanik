@@ -19,7 +19,11 @@ device, offline, and looks exactly how you want it to.
 - Back / forward / reload / home per tab
 - **Omnibox** with live suggestions — URLs, history, bookmarks, search
 - Smart input: `github.com` → site, anything else → search
-- In‑app web view, "open in new tab" fallback, engine quick‑switcher
+- **Native page rendering in the apps** — the `.exe` and `.apk` put a real browser
+  engine behind Zanik's chrome (Electron `WebContentsView` / Android `WebView`),
+  so Google, YouTube, logins and video load natively with **independent tabs**.
+  No iframes anywhere: in the plain web build a site opens top-level and Zanik
+  says so honestly. Engine quick‑switcher, find bar, zoom, print, reader mode.
 - **Zen mode**, **split view**, **incognito tab**, bookmarks bar
 - Keyboard shortcuts (`?` shows the cheat sheet)
 
@@ -113,7 +117,12 @@ Or import the repo at [vercel.com/new](https://vercel.com/new) — zero config n
 |---|---|
 | `index.html` | All 12 screens (home, files, accounts, explore, customize…), ~20 KB |
 | `style.css` | Design system, 10 themes, responsive & font‑scale rules |
-| `app.js` | Browser engine, IndexedDB files, accounts, widgets, search, PWA |
+| `app.js` | Zanik chrome: tabs, omnibox, engine bridge, files, accounts, widgets, PWA |
+| `desktop/main.js` | Real desktop browser: one Chromium `WebContentsView` per tab |
+| `desktop/preload.cjs` | The only bridge between Zanik's UI and the engine |
+| `android/…/MainActivity.java` | Android shell: one `WebView` per tab, bridge, downloads |
+| `android/…/TabWebView.java` | A single independent tab's real page surface |
+| `android/…/assets/engine.js` | Maps the engine API onto the Android shell |
 | `sw.js` | Offline-first service worker |
 | `manifest.json` | PWA manifest (installable app) |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons |
@@ -138,11 +147,29 @@ privacy‑first. To attach live Google/Microsoft OAuth in production, drop in th
 provider SDK and replace the form handler in `openAccountModal()` — the profile
 shape (`{id,name,email,provider}`) is already ready for a token exchange.
 
-## 🌐 Note on embedding sites
+## 🌐 How pages are rendered (no iframes)
 
-Browsers forbid iframing sites like Google/YouTube (`X-Frame-Options`). Zanik
-detects these and offers a one‑tap "open site" instead; history, tabs and the
-engine switcher still work. Same‑origin and embed‑friendly sites render inline.
+A web page is only ever allowed to embed another site in an `<iframe>`, and
+Google, YouTube and most of the web refuse that with `X-Frame-Options`/CSP.
+So Zanik does not try: **the iframe renderer is gone.**
+
+| Build | Renderer |
+|---|---|
+| `Zanik.exe` (desktop) | Electron `WebContentsView` — full Chromium, **one per tab** |
+| `Zanik.apk` (Android) | Android System `WebView` — Chromium, **one per tab** |
+| `Zanik.html` / web | the real site in a **top-level window**; Zanik says so plainly |
+
+The apps keep Zanik's entire UI — sidebar, tabs, themes, animations, widgets —
+and paint the page in the native surface below the omnibox. Tabs are
+independent: each has its own engine view, history and scroll position, so
+switching, Back/Forward, Reload, Home, Find, Zoom, Print and downloads all
+behave like a desktop browser.
+
+Run the desktop browser from source:
+
+```bash
+cd desktop && npm install && npm start      # needs network for Electron once
+```
 
 ---
 

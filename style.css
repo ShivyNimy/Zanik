@@ -292,18 +292,6 @@ select{background:var(--panel);border:1px solid var(--border);border-radius:9px;
 .row-check input{accent-color:var(--accent);width:15px;height:15px;flex:none}
 #widgetToggles{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 
-/* web view */
-#page-web{display:none;flex-direction:column;height:100%;padding:0}
-#page-web.active{display:flex}
-.web-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border:1px solid var(--border);border-radius:9px;font-size:11.5px;color:var(--muted);margin-bottom:8px;flex:none}
-.spacer{flex:1}
-.frame-wrap{flex:1;position:relative;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border);background:#fff;min-height:0}
-#webFrame{width:100%;height:100%;border:0;background:#fff}
-.frame-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--bg2);padding:24px}
-.frame-fallback h3{font-size:15px}
-.frame-fallback p{font-size:12px;color:var(--muted);max-width:340px;line-height:1.55}
-.frame-fallback .empty-icon{font-size:32px}
-
 /* search */
 .results{display:flex;flex-direction:column;gap:14px;max-width:760px}
 .result{display:flex;flex-direction:column;gap:3px}
@@ -518,3 +506,178 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:.85em;background:var(--pa
 
 /* data saver: lazy images in previews & results */
 html.saver img{content-visibility:auto}
+
+
+/* ==================== TOOLS (calc / translate / maps / ai / yt / mail) ==================== */
+.tool{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px;backdrop-filter:blur(12px)}
+
+/* ---- calculator ---- */
+.calc-tool{max-width:400px;margin:0 auto}
+.calc-screen{background:color-mix(in srgb,var(--bg) 60%,transparent);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:right;margin-bottom:10px;overflow:hidden}
+.calc-expr{font-size:.8em;color:var(--muted);min-height:1.4em;word-break:break-all}
+.calc-out{font-size:2.4em;font-weight:700;letter-spacing:-.02em;line-height:1.15;word-break:break-all}
+.calc-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.calc-pad button{
+  padding:15px 6px;border-radius:11px;background:var(--panel2);border:1px solid var(--border);
+  font-size:1.02em;font-weight:600;transition:.12s;color:var(--text)
+}
+.calc-pad button:hover{background:color-mix(in srgb,var(--accent) 18%,var(--panel2));border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+.calc-pad button:active{transform:scale(.96)}
+.calc-pad .fn{font-size:.86em;color:var(--muted)}
+.calc-pad .op{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-size:1.15em}
+.calc-pad .equals{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;border:0}
+.calc-history{max-height:0;overflow-y:auto;transition:max-height .25s;display:flex;flex-direction:column;gap:5px;margin-top:0}
+.calc-history.open{max-height:220px;margin-top:10px}
+.calc-history button{display:flex;justify-content:space-between;gap:10px;font-size:.78em;padding:8px 10px;border-radius:8px;background:var(--panel2);color:var(--muted);text-align:left}
+.calc-history button b{color:var(--text)}
+
+/* ---- translate ---- */
+.translate-tool{display:flex;flex-direction:column;gap:10px}
+.tr-langs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tr-langs select{flex:1;min-width:140px}
+.tr-panes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.tr-panes{grid-template-columns:1fr}}
+.tr-panes textarea,.tr-out{
+  width:100%;min-height:180px;background:var(--panel2);border:1px solid var(--border);
+  border-radius:11px;padding:12px;font-size:.92em;line-height:1.55;outline:0;resize:vertical
+}
+.tr-out{overflow-y:auto;max-height:320px}
+.tr-panes textarea:focus{border-color:var(--accent)}
+
+/* ---- maps ---- */
+.maps-tool{display:flex;flex-direction:column;gap:10px}
+.maps-search{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:99px;padding:5px 6px 5px 14px}
+.maps-search input{flex:1;background:none;border:0;outline:0;font-size:.9em;padding:8px 0;min-width:0}
+.maps-body{display:grid;grid-template-columns:280px 1fr;gap:10px;min-height:420px}
+@media(max-width:820px){.maps-body{grid-template-columns:1fr}}
+.maps-info{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow-y:auto}
+.map-result{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 11px;border-radius:10px;background:var(--panel2);border:1px solid transparent;transition:.12s}
+.map-result:hover{border-color:var(--accent)}
+.map-result.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.map-result b{font-size:.82em}
+.map-result span{font-size:.7em;color:var(--muted);line-height:1.35}
+.map-result em{font-size:.65em;color:var(--accent);font-style:normal}
+.map-detail{padding:10px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);display:flex;flex-direction:column;gap:2px;font-size:.78em}
+.maps-frame{border-radius:11px;overflow:hidden;border:1px solid var(--border);min-height:360px;background:var(--panel2)}
+#mapsFrame{width:100%;height:100%;min-height:360px;border:0}
+
+/* ---- ai chat ---- */
+.chat-tool{display:flex;flex-direction:column;gap:10px;max-width:860px}
+.chat-thread{display:flex;flex-direction:column;gap:10px;height:min(58dvh,520px);overflow-y:auto;padding:4px}
+.msg{display:flex;max-width:88%}
+.msg.user{align-self:flex-end}
+.msg .bubble{padding:10px 13px;border-radius:14px;font-size:.86em;line-height:1.55;background:var(--panel2);border:1px solid var(--border)}
+.msg.user .bubble{background:linear-gradient(120deg,var(--accent),var(--accent2));border:0;color:#fff}
+.msg.bot .bubble code{background:rgba(0,0,0,.25);padding:1px 5px;border-radius:5px;font-size:.92em}
+.typing::after{content:"…";animation:dots 1.2s steps(4,end) infinite}
+.chat-compose{display:flex;gap:8px}
+.chat-compose input{flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:99px;padding:11px 16px;font-size:.9em;outline:0}
+.chat-compose input:focus{border-color:var(--accent)}
+
+/* ---- youtube ---- */
+.yt-tool{display:grid;grid-template-columns:1fr 330px;gap:12px;align-items:start}
+@media(max-width:900px){.yt-tool{grid-template-columns:1fr}}
+.yt-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.yt-player-wrap{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--border)}
+.yt-player,.yt-player iframe{width:100%;height:100%;border:0;display:block}
+.yt-player .placeholder{display:grid;place-items:center;height:100%;color:var(--muted);font-size:.85em}
+.yt-meta b{font-size:.95em;display:block;line-height:1.35}
+.yt-side{background:var(--panel2);border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:min(58dvh,540px);display:flex;flex-direction:column}
+.yt-list-head{display:flex;justify-content:space-between;padding:10px 12px;font-size:.78em;border-bottom:1px solid var(--border)}
+.yt-results{overflow-y:auto;display:flex;flex-direction:column}
+.yt-item{display:flex;gap:8px;padding:8px;text-align:left;border-bottom:1px solid var(--border);transition:.12s;align-items:center}
+.yt-item:hover{background:var(--panel)}
+.yt-item img{width:76px;height:44px;object-fit:cover;border-radius:7px;flex:none;background:var(--panel)}
+.yt-item-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.yt-item-txt b{font-size:.74em;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yt-item-txt span{font-size:.64em;color:var(--muted)}
+.yt-item em{font-size:.6em;color:var(--muted);font-style:normal;margin-left:auto;flex:none}
+
+/* ---- mail ---- */
+.mail-tool{display:grid;grid-template-columns:250px 1fr;gap:12px}
+@media(max-width:780px){.mail-tool{grid-template-columns:1fr}}
+.mail-side{display:flex;flex-direction:column;gap:6px}
+.mail-side hr{border:0;border-top:1px solid var(--border);margin:8px 0}
+.mail-provider{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;background:var(--panel2);font-size:.85em;transition:.12s}
+.mail-provider:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel2))}
+.mail-provider b{width:20px;text-align:center;font-size:1.1em}
+.mail-provider span{margin-left:auto;color:var(--muted)}
+.mail-main{display:flex;flex-direction:column;gap:8px}
+.mc-label{display:flex;flex-direction:column;gap:4px;font-size:.72em;color:var(--muted)}
+.mc-label input,.mail-main textarea{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:.88em;outline:0;width:100%}
+.mail-main textarea{resize:vertical}
+
+/* ---- web view fallback actions ---- */
+.fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.frame-fallback code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.9em}
+
+
+/* ==================== NATIVE PAGE STAGE ====================
+   The real engine paints the current tab here (Electron WebContentsView /
+   Android WebView). Zanik keeps its chrome around it: sidebar, tabs,
+   omnibox, theme, motion. This element is a sibling of the shell so the
+   page is never inside Zanik's scroll container and never inside a frame. */
+.native-stage{position:fixed;left:var(--stage-left,210px);top:var(--stage-top,108px);right:0;bottom:0;z-index:20;display:flex;
+  background:
+    radial-gradient(900px 500px at 25% -10%, color-mix(in srgb,var(--accent) 16%,transparent), transparent 60%),
+    var(--bg);
+  overflow:hidden}
+.native-stage.hidden{display:none!important}
+
+/* while a page is on screen, the shell is only chrome: the page surface
+   fills everything below the omnibox row and right of the sidebar */
+body.native-web .shell{position:relative;z-index:40;background:transparent}
+body.native-web #sidebar{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px)}
+body.native-web #main{visibility:hidden}
+body.native-web #chrome{border-bottom:1px solid var(--border)}
+
+/* the loading veil: only while the engine has nothing to paint yet */
+.native-stage::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(700px 380px at 30% 20%, color-mix(in srgb,var(--accent) 14%,transparent), transparent 65%),
+    radial-gradient(600px 380px at 85% 80%, color-mix(in srgb,var(--accent2) 12%,transparent), transparent 65%);
+  opacity:.9
+}
+
+/* page bar (in the chrome) */
+.web-bar{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:6px 10px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-size:.72em;color:var(--muted)}
+.web-bar.hidden{display:none!important}
+.web-bar .web-ico{font-size:1.05em}
+.web-bar #webTitle{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.web-bar .spacer{flex:1}
+.web-bar .btn.tiny{padding:3px 8px}
+
+/* honest explanation when the plain web build can't host an engine */
+.web-notice{position:absolute;inset:0;display:grid;place-items:center;padding:18px;z-index:5;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);backdrop-filter:blur(8px)}
+.web-notice.hidden{display:none!important}
+.notice-card{max-width:540px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;box-shadow:var(--shadow);text-align:center;animation:fade .3s ease}
+.notice-card b{font-size:15px;display:block;margin-bottom:8px}
+.notice-card p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:10px}
+.notice-card code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.92em}
+.notice-card .fb-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+@media(max-width:760px){
+  .native-stage{left:0;bottom:56px}
+  .web-bar{margin:0 8px 6px}
+  .web-bar #webTitle{max-width:46vw}
+}
+
+/* find bar */
+.find-bar{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:5px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;max-width:420px;margin-left:auto}
+.find-bar.hidden{display:none!important}
+.find-bar input{flex:1;background:none;border:0;outline:0;font-size:12.5px;min-width:0}
+
+/* ============ native app: the engine paints the page ============
+   In the desktop and Android apps the page is rendered by the browser
+   engine, not by CSS. Zanik shows only its own chrome; the area below the
+   omnibox belongs to the engine, so nothing of Zanik's pages may flash or
+   scroll there. The sidebar and header stay fully interactive. */
+body.has-native-chrome{background:#0b0f1a}
+body.has-native-chrome.native-web #main{visibility:hidden;pointer-events:none}
+body.has-native-chrome.native-web #sidebar,
+body.has-native-chrome.native-web #chrome{position:relative;z-index:5}
+body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,transparent)}

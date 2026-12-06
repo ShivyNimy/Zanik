@@ -23,6 +23,7 @@
       <button class="icon-btn" id="newTabBtn" title="New Tab (Ctrl+T)">＋</button>
       <div class="chrome-actions">
         <button class="icon-btn" id="splitBtn" title="Split view">◧</button>
+        <button class="icon-btn" id="fullBtn" title="Full screen (F11)">⛶</button>
         <button class="icon-btn" id="zenBtn" title="Zen mode">◎</button>
         <div class="profile-chip" id="profileChip" title="Accounts">
           <div class="avatar" id="chromeAvatar">G</div>
@@ -42,11 +43,30 @@
         <button class="icon-btn small" id="bookmarkBtn" title="Bookmark this page">☆</button>
         <button class="icon-btn small" id="shareBtn" title="Share">↗</button>
       </div>
+      <button class="icon-btn" id="findBtn" title="Find in page (Ctrl+F)">🔎</button>
+      <button class="icon-btn" id="zoomOutBtn" title="Zoom out">−</button>
+      <button class="icon-btn" id="zoomInBtn" title="Zoom in">＋</button>
+      <button class="icon-btn" id="printBtn" title="Print">🖨️</button>
       <button class="icon-btn" id="extBtn" title="Extensions">🧩</button>
       <button class="icon-btn" id="dlBtn" title="Downloads">⬇<span class="badge hidden" id="dlBadge">0</span></button>
       <button class="icon-btn" id="menuBtn" title="Menu">⋮</button>
     </div>
+    <div id="findBar" class="find-bar hidden">
+      <span>🔎</span><input id="findInput" placeholder="Find in page…" autocomplete="off">
+      <span id="findCount" class="muted"></span>
+      <button class="btn tiny" id="findClose">✕</button>
+    </div>
     <div id="bookmarkBar" class="bookmark-bar hidden"></div>
+    <!-- page bar: shown while a real tab is on screen -->
+    <div id="webBar" class="web-bar native-bar hidden">
+      <span class="web-ico">🌐</span>
+      <span id="webTitle">Page</span>
+      <span class="spacer"></span>
+      <span id="engineQuick" class="engine-quick"></span>
+      <button class="btn tiny" id="webTryProxy" title="Read this page as text (works everywhere)">🛰 Reader</button>
+      <button class="btn tiny" id="webOpen" title="Open in another window">Open ↗</button>
+      <button class="btn tiny" id="webClose" title="Close this page">✕</button>
+    </div>
   </header>
 
   <div class="shell">
@@ -61,6 +81,14 @@
         <button data-page="downloads"><span>⬇</span><label>Downloads</label></button>
         <button data-page="extensions"><span>🧩</span><label>Extensions</label></button>
         <button data-page="explore"><span>🌍</span><label>Explore</label></button>
+
+        <div class="side-tools-label" data-static-tools>TOOLS</div>
+        <button data-page="calc"><span>🧮</span><label>Calculator</label></button>
+        <button data-page="translate"><span>🌐</span><label>Translate</label></button>
+        <button data-page="maps"><span>🗺️</span><label>Maps</label></button>
+        <button data-page="ai"><span>✨</span><label>Ask AI</label></button>
+        <button data-page="yt"><span>▶️</span><label>YouTube</label></button>
+        <button data-page="mail"><span>✉️</span><label>Mail</label></button>
         <button data-page="customize"><span>🎨</span><label>Customize</label></button>
         <button data-page="settings"><span>⚙️</span><label>Settings</label></button>
         <button id="getAppsBtn"><span>⬇️</span><label>Get Apps</label></button>
@@ -94,6 +122,7 @@
             <input id="searchInput" placeholder="Search the web, files, accounts…" autocomplete="off">
             <button type="submit" class="btn primary">Search</button>
             <button type="button" class="btn ghost" id="aiBtn">✨ Ask AI</button>
+            <button type="button" class="btn ghost" id="homeCalcBtn" title="Calculator">🧮</button>
           </form>
           <div class="quick-chips" id="quickChips"></div>
           <div class="shortcuts" id="shortcuts"></div>
@@ -292,17 +321,134 @@
         </div>
       </section>
 
-      <!-- WEB VIEW (iframe) -->
-      <section id="page-web" class="page">
-        <div class="web-bar">
-          <span id="webTitle">Page</span>
-          <span class="spacer"></span>
-          <span id="engineQuick" class="engine-quick"></span>
-          <button class="btn tiny" id="webOpen">Open in new tab ↗</button>
-          <button class="btn tiny" id="webClose">✕ Close</button>
+      <!-- NATIVE PAGE STAGE: the real browser engine paints here -->
+      <!-- CALCULATOR -->
+      <section id="page-calc" class="page">
+        <div class="page-head"><div><h2>🧮 Calculator</h2><p>Full scientific calculator — works offline, keyboard-ready.</p></div>
+          <button class="btn" id="calcHistoryBtn">🕘 History</button></div>
+        <div class="tool calc-tool">
+          <div class="calc-screen">
+            <div class="calc-expr" id="calcExpr">&nbsp;</div>
+            <div class="calc-out" id="calcOut">0</div>
+          </div>
+          <div class="calc-pad" id="calcPad">
+            <button data-k="C" class="fn">C</button><button data-k="DEL" class="fn">⌫</button>
+            <button data-k="(" class="fn">(</button><button data-k=")" class="fn">)</button>
+            <button data-k="sin(" class="fn">sin</button><button data-k="cos(" class="fn">cos</button>
+            <button data-k="tan(" class="fn">tan</button><button data-k="sqrt(" class="fn">√</button>
+            <button data-k="^" class="fn">xʸ</button><button data-k="log(" class="fn">log</button>
+            <button data-k="pi" class="fn">π</button><button data-k="%" class="fn">%</button>
+            <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="/" class="op">÷</button>
+            <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="*" class="op">×</button>
+            <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="-" class="op">−</button>
+            <button data-k="0">0</button><button data-k=".">.</button><button data-k="ANS" class="fn">ANS</button><button data-k="+" class="op">＋</button>
+            <button data-k="=" class="equals" style="grid-column:span 4">=</button>
+          </div>
+          <div class="calc-history" id="calcHistory"></div>
         </div>
-        <div class="frame-wrap"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="web page"></iframe>
-        <div id="frameFallback" class="frame-fallback hidden"><div class="empty-icon">🛡️</div><h3>This site blocks embedding</h3><p>Many sites (Google, YouTube, etc.) don't allow iframes. Open it directly — Zanik still tracks it in history.</p><button class="btn primary" id="fallbackOpen">Open site ↗</button></div></div>
+      </section>
+
+      <!-- TRANSLATE -->
+      <section id="page-translate" class="page">
+        <div class="page-head"><div><h2>🌐 Translate</h2><p>Real translation, 30+ languages — powered by the free Google translate endpoint.</p></div></div>
+        <div class="tool translate-tool">
+          <div class="tr-langs">
+            <select id="trFrom"></select>
+            <button class="icon-btn" id="trSwap" title="Swap languages">⇄</button>
+            <select id="trTo"></select>
+            <button class="btn primary" id="trGo">Translate</button>
+          </div>
+          <div class="tr-panes">
+            <textarea id="trInput" placeholder="Type or paste text…" rows="7"></textarea>
+            <div class="tr-out" id="trOut"><span class="muted">Translation appears here.</span></div>
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn tiny" id="trSpeak">🔊 Listen</button>
+            <button class="btn tiny" id="trCopy">📋 Copy</button>
+            <button class="btn tiny" id="trClear">Clear</button>
+            <span class="muted" style="margin-left:auto;font-size:11px" id="trStatus"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAPS -->
+      <section id="page-maps" class="page">
+        <div class="page-head"><div><h2>🗺️ Maps</h2><p>Search any place, get live coordinates, directions &amp; a full map — no API key needed.</p></div></div>
+        <div class="tool maps-tool">
+          <form class="maps-search" id="mapsForm">
+            <span>🔍</span><input id="mapsInput" placeholder="Search a place, city, address…" autocomplete="off">
+            <button class="btn primary" type="submit">Search</button>
+          </form>
+          <div class="maps-body">
+            <div class="maps-info" id="mapsInfo"><p class="muted">Search for a place to see it here. Try “India Gate”, “Paris”, “Rajarhat Kolkata”.</p></div>
+            <div class="maps-frame"><iframe id="mapsFrame" title="map" loading="lazy"></iframe></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI CHAT -->
+      <section id="page-ai" class="page">
+        <div class="page-head"><div><h2>✨ Ask Zanik AI</h2><p>Search-grounded answers. Works with your own API key — or uses instant knowledge answers.</p></div>
+          <button class="btn" id="aiSettingsBtn">⚙️ AI settings</button></div>
+        <div class="tool chat-tool">
+          <div class="chat-thread" id="chatThread">
+            <div class="msg bot"><div class="bubble">Hey! I'm Zanik AI. I can answer questions, do maths, summarise Wikipedia, convert units, tell you the weather — try <b>“explain black holes simply”</b> or <b>“117*43”</b>.<br><span class="muted" style="font-size:11px">Add an OpenAI-compatible key in ⚙️ AI settings for full GPT-style chat.</span></div></div>
+          </div>
+          <form class="chat-compose" id="chatForm">
+            <input id="chatInput" placeholder="Ask anything…" autocomplete="off">
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div id="aiSettings" class="panel hidden" style="max-width:520px;margin-top:12px">
+          <h3>Bring your own model</h3>
+          <p class="muted">Any OpenAI-compatible endpoint works (OpenAI, OpenRouter, Groq, Ollama…). The key is stored only in this browser.</p>
+          <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">Endpoint URL
+            <input id="aiBase" placeholder="https://api.openai.com/v1" style="width:100%"></label>
+          <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">API key
+            <input id="aiKey" type="password" placeholder="sk-…" style="width:100%"></label>
+          <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">Model
+            <input id="aiModel" placeholder="gpt-4o-mini" style="width:100%"></label>
+          <button class="btn primary full" id="aiSave">Save</button>
+        </div>
+      </section>
+
+      <!-- MAIL -->
+      <section id="page-mail" class="page">
+        <div class="page-head"><div><h2>✉️ Mail</h2><p>Your Gmail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">Open webmail ↗</button></div>
+        <div class="tool mail-tool">
+          <div class="mail-side">
+            <button class="mail-provider" data-mail="https://mail.google.com/mail/u/0/"><b style="color:#ea4335">G</b> Gmail<span>›</span></button>
+            <button class="mail-provider" data-mail="https://outlook.live.com/mail/0/"><b style="color:#00a4ef">⊞</b> Outlook<span>›</span></button>
+            <button class="mail-provider" data-mail="https://mail.yahoo.com/"><b style="color:#6001d2">y</b> Yahoo Mail<span>›</span></button>
+            <button class="mail-provider" data-mail="https://proton.me/mail"><b style="color:#6d4aff">◈</b> Proton<span>›</span></button>
+            <hr>
+            <p class="muted" style="font-size:11px">Webmail providers block embedding, so these open in a real browser tab. The compose box below works with any <code>mailto:</code> handler.</p>
+          </div>
+          <div class="mail-main">
+            <h3 style="font-size:14px;margin-bottom:8px">Quick compose</h3>
+            <label class="mc-label">To<input id="mailTo" placeholder="someone@example.com"></label>
+            <label class="mc-label">Subject<input id="mailSubject" placeholder="Subject"></label>
+            <textarea id="mailBody" rows="6" placeholder="Write your message…"></textarea>
+            <button class="btn primary" id="mailSend">✉️ Send with your mail app</button>
+            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Gmail, Outlook, Apple Mail, anything.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- YOUTUBE -->
+      <section id="page-yt" class="page">
+        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Watch without leaving Zanik — search, browse and play right here.</p></div>
+          <div class="search-mini"><span>🔍</span><input id="ytSearch" placeholder="Search videos…"></div></div>
+        <div class="tool yt-tool">
+          <div class="yt-main">
+            <div class="yt-player-wrap"><div id="ytPlayer" class="yt-player"></div></div>
+            <div class="yt-meta" id="ytMeta"><b>Pick a video</b><p class="muted">Search above, or open any YouTube link from the omnibox.</p></div>
+          </div>
+          <div class="yt-side">
+            <div class="yt-list-head"><b>Results</b><span class="muted" id="ytCount"></span></div>
+            <div class="yt-results" id="ytResults"><div class="muted" style="padding:10px;font-size:12px">Search to see videos.</div></div>
+          </div>
+        </div>
       </section>
 
       <!-- SEARCH RESULTS -->
@@ -315,6 +461,15 @@
   </div>
 
   <!-- MENU POPOVER -->
+  <!-- ============ NATIVE PAGE SURFACE ============
+       The real engine renders the current tab here (Electron Chromium on
+       desktop, Android WebView on mobile). It is a sibling of the chrome,
+       not a page inside it, so the page can never be clipped by Zanik's
+       own scrolling and Zanik can never be painted inside the page. -->
+  <section id="nativeStage" class="native-stage hidden" aria-live="polite">
+    <div id="webNotice" class="web-notice hidden"></div>
+  </section>
+
   <div id="menuPop" class="popover hidden">
     <button data-goto="files">📁 Files</button>
     <button data-goto="accounts">👤 Accounts</button>
