@@ -1,17 +1,17 @@
 {
-  "built": "2026-12-06T06:46:40.383Z",
-  "commit": "33882a6f7fe7a4846fdc5192280925fc055137b9",
-  "run": "47619390662",
+  "built": "2026-12-06T06:50:14.848Z",
+  "commit": "4cfa7a46ba295d3bb361fea751ab9eeaed251a71",
+  "run": "47619685271",
   "version": "1.0.0",
   "files": {
-    "Zanik-1.0.0-win-x64.exe": {
-      "category": "portable",
-      "size": 74286528,
-      "mb": 70.8
+    "Zanik-1.0.0-android.apk": {
+      "category": "android",
+      "size": 3370747,
+      "mb": 3.2
     },
     "Zanik-Portable-1.0.0.exe": {
-      "category": "portable",
-      "size": 74074722,
+      "category": "desktop",
+      "size": 74074721,
       "mb": 70.6
     },
     "Zanik.html": {
