@@ -1,5 +1,5 @@
 /* Zanik service worker — app shell cache, offline-first */
-const CACHE = 'zanik-v3';   // bumped: the iframe renderer is gone, the engine shell is new
+const CACHE = 'zanik-v4';   // bumped: fresh UI must never be shadowed by an old shell
 const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,19 @@ self.addEventListener('fetch', e => {
 
   // never serve a stale shell to the native apps or the single-file build
   if (url.protocol === 'file:' || !/^https?:$/.test(url.protocol)) return;
+
+  // Code is network-first: a new UI must never hide behind an old cache.
+  // Still falls back to cache, so the app keeps working offline.
+  if (url.origin === location.origin && /\.(?:js|css)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy));
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
 
   // App shell: cache-first (instant, works offline)
   if (url.origin === location.origin) {
