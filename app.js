@@ -1,0 +1,1266 @@
+/* ============================================================
+   ZANIK · BEAST BROWSER  —  app.js
+   Zero dependencies. Local-first. Everything customizable.
+   ============================================================ */
+'use strict';
+
+/* ----------------------------- utils ----------------------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bytes = n => { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; const i = Math.min(9, Math.floor(Math.log(n) / Math.log(1024))); return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i]; };
+const ago = t => { const d = (Date.now() - t) / 1000; if (d < 60) return 'just now'; if (d < 3600) return Math.floor(d / 60) + 'm ago'; if (d < 86400) return Math.floor(d / 3600) + 'h ago'; if (d < 604800) return Math.floor(d / 86400) + 'd ago'; return new Date(t).toLocaleDateString(); };
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('zanik.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('zanik.' + k, JSON.stringify(v)); } catch { toast('Storage full — remove some files'); } },
+  del(k) { localStorage.removeItem('zanik.' + k); }
+};
+
+/* --------------------------- IndexedDB --------------------------- */
+let _db = null;
+function db() {
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('zanik-fs', 1);
+    r.onupgradeneeded = e => { const d = e.target.result; if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs'); };
+    r.onsuccess = () => { _db = r.result; res(_db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function blobText(blob) {
+  try {
+    if (typeof blob.text === 'function') return blob.text().catch(() => '');
+    return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(''); r.readAsText(blob); });
+  } catch { return Promise.resolve(''); }
+}
+async function idbPut(key, val) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('blobs', 'readwrite'); tx.objectStore('blobs').put(val, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+async function idbGet(key) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('blobs', 'readonly'); const rq = tx.objectStore('blobs').get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
+async function idbDel(key) { const d = await db(); return new Promise((res) => { const tx = d.transaction('blobs', 'readwrite'); tx.objectStore('blobs').delete(key); tx.oncomplete = res; }); }
+
+/* ----------------------------- state ---------------------------- */
+const DEFAULT_CFG = {
+  accent: '#4f8cff', accent2: '#8b5cf6', theme: 'midnight', mode: 'dark', density: 'comfortable',
+  font: 16, wallpaper: 'aurora', wallCustom: '', customCss: '', customName: '',
+  engine: 'google', anim: true, showWidgets: {}, bookmarkBar: true
+};
+let cfg = Object.assign({}, DEFAULT_CFG, store.get('cfg', {}));
+let accounts = store.get('accounts', []);
+let activeAccountId = store.get('activeAccount', null);
+let history = store.get('history', []);
+let bookmarks = store.get('bookmarks', []);
+let downloads = store.get('downloads', []);
+let todos = store.get('todos', []);
+let shortcuts = store.get('shortcuts', [
+  { title: 'Google', url: 'https://www.google.com', icon: '🔍' },
+  { title: 'YouTube', url: 'https://www.youtube.com', icon: '▶️' },
+  { title: 'Gmail', url: 'https://mail.google.com', icon: '✉️' },
+  { title: 'Drive', url: 'https://drive.google.com', icon: '📦' },
+  { title: 'GitHub', url: 'https://github.com', icon: '🐙' },
+  { title: 'X', url: 'https://x.com', icon: '✖️' },
+  { title: 'Reddit', url: 'https://reddit.com', icon: '👽' },
+  { title: 'Maps', url: 'https://maps.google.com', icon: '🗺️' }
+]);
+let files = store.get('files', []);              // metadata
+let extensions = store.get('extensions', null);
+let view = 'home';                                // current page
+let activeTabId = null;
+let tabs = [];
+let incognito = false;
+let blobUrls = new Map();
+
+/* ======================== THEME / CONFIG ======================== */
+const THEMES = {
+  midnight: { a: '#4f8cff', b: '#8b5cf6', bg: '#0b0f1a', bg2: '#111726', label: 'Midnight' },
+  emerald: { a: '#10b981', b: '#06b6d4', bg: '#07140f', bg2: '#0e2018', label: 'Emerald' },
+  sunset: { a: '#f97316', b: '#ec4899', bg: '#150b0e', bg2: '#221216', label: 'Sunset' },
+  royal: { a: '#8b5cf6', b: '#d946ef', bg: '#0d0819', bg2: '#170f2b', label: 'Royal' },
+  crimson: { a: '#ef4444', b: '#f59e0b', bg: '#160a0a', bg2: '#241111', label: 'Crimson' },
+  ocean: { a: '#0ea5e9', b: '#22d3ee', bg: '#06121c', bg2: '#0b2132', label: 'Ocean' },
+  mono: { a: '#94a3b8', b: '#e2e8f0', bg: '#0a0a0b', bg2: '#151517', label: 'Mono' },
+  sakura: { a: '#f472b6', b: '#c084fc', bg: '#150d13', bg2: '#221520', label: 'Sakura' },
+  forest: { a: '#65a30d', b: '#14b8a6', bg: '#0a1108', bg2: '#15200f', label: 'Forest' },
+  paper: { a: '#2563eb', b: '#7c3aed', bg: '#f6f7fb', bg2: '#ffffff', label: 'Paper' }
+};
+const WALLS = {
+  aurora: 'radial-gradient(1200px 600px at 15% -10%, rgba(79,140,255,.30), transparent 60%), radial-gradient(900px 500px at 110% 10%, rgba(139,92,246,.28), transparent 55%), radial-gradient(800px 700px at 50% 120%, rgba(16,185,129,.18), transparent 60%), linear-gradient(160deg,#0b0f1a,#0a0d16 60%,#080b12)',
+  mesh: 'radial-gradient(700px 500px at 0% 0%, #1d4ed8 0%, transparent 60%), radial-gradient(700px 600px at 100% 0%, #7c3aed 0%, transparent 55%), radial-gradient(900px 700px at 50% 100%, #0f766e 0%, transparent 60%), #05070c',
+  glow: 'radial-gradient(1000px 500px at 50% -20%, rgba(236,72,153,.35), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(59,130,246,.30), transparent 60%), #06070d',
+  grid: 'linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0/44px 44px, linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) 0 0/44px 44px, radial-gradient(900px 600px at 50% 0%, rgba(79,140,255,.22), transparent 60%), #080b12',
+  night: 'radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 20%, #dbeafe, transparent), radial-gradient(2px 2px at 40% 70%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 60%, #e0e7ff, transparent), radial-gradient(1.5px 1.5px at 10% 80%, #fff, transparent), linear-gradient(180deg,#04060f,#0b1224)',
+  aurora2: 'conic-gradient(from 210deg at 30% 20%, #0ea5e9, #8b5cf6, #ec4899, #0ea5e9 70%)',
+  plain: 'linear-gradient(160deg,#0b0f1a,#0a0d16)'
+};
+const ACCENTS = ['#4f8cff', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#64748b'];
+const ENGINES = {
+  google: { name: 'Google', icon: '🔍', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
+  bing: { name: 'Bing', icon: '🅱️', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
+  ddg: { name: 'DuckDuckGo', icon: '🦆', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
+  brave: { name: 'Brave', icon: '🦁', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
+  wiki: { name: 'Wikipedia', icon: '📚', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'https://en.wikipedia.org' }
+};
+
+function applyConfig() {
+  const r = document.documentElement;
+  const t = THEMES[cfg.theme] || THEMES.midnight;
+  r.style.setProperty('--accent', t.a);
+  r.style.setProperty('--accent2', t.b);
+  if (cfg.mode === 'light' || cfg.theme === 'paper') r.dataset.mode = 'light';
+  else if (cfg.mode === 'auto') r.dataset.mode = (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  else r.dataset.mode = 'dark';
+  if (cfg.accent) { r.style.setProperty('--accent', cfg.accent); }
+  if (cfg.accent2) { r.style.setProperty('--accent2', cfg.accent2); }
+  r.style.setProperty('--fs', cfg.font + 'px');
+  r.dataset.density = cfg.density || 'comfortable';
+  r.dataset.anim = cfg.anim ? 'on' : 'off';
+  const light = r.dataset.mode === 'light';
+  const isDefault = !cfg.wallpaper || cfg.wallpaper === 'aurora';
+  if (cfg.wallCustom) r.style.setProperty('--wall', cfg.wallCustom);
+  else if (light && isDefault) r.style.removeProperty('--wall');   // CSS light default
+  else r.style.setProperty('--wall', WALLS[cfg.wallpaper] || WALLS.aurora);
+  // user css
+  let s = $('#userCss');
+  if (!s) { s = document.createElement('style'); s.id = 'userCss'; document.head.appendChild(s); }
+  s.textContent = cfg.customCss || '';
+  // widgets
+  $$('#widgets .widget').forEach(w => {
+    const key = w.dataset.widget;
+    const on = cfg.showWidgets[key] !== false;
+    w.classList.toggle('hidden', !on);
+  });
+  $('#bookmarkBar')?.classList.toggle('hidden', !cfg.bookmarkBar);
+  $('#enginePill').textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
+  store.set('cfg', cfg);
+}
+function saveCfg() { applyConfig(); }
+
+/* ============================ TOAST ============================ */
+let toastT;
+function toast(msg, ms = 2400) {
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+/* ============================ TABS ============================= */
+function createTab(view = 'home', title = 'New Tab', url = '') {
+  const tab = { id: uid(), view, title, url, history: [{ view, url, title }], hi: 0 };
+  tabs.push(tab); activeTabId = tab.id;
+  renderTabs(); go(view, { url, title, push: false });
+  return tab;
+}
+function currentTab() { return tabs.find(t => t.id === activeTabId); }
+function renderTabs() {
+  const box = $('#tabs'); box.innerHTML = '';
+  tabs.forEach(t => {
+    const n = el('div', 'tab' + (t.id === activeTabId ? ' active' : ''));
+    n.draggable = true;
+    n.innerHTML = `<div class="fav">${t.view === 'home' ? '⚡' : (t.view === 'web' || t.view === 'search') ? '🌐' : '📄'}</div>
+      <span class="t">${esc(t.title || 'New Tab')}</span><button class="x" title="Close">✕</button>`;
+    n.onclick = e => { if (e.target.classList.contains('x')) { closeTab(t.id); return; } activateTab(t.id); };
+    n.onauxclick = e => { if (e.button === 1) closeTab(t.id); };
+    box.appendChild(n);
+  });
+}
+function activateTab(id) {
+  activeTabId = id; const t = currentTab(); if (!t) return;
+  renderTabs(); go(t.view, { url: t.url, title: t.title, push: false, restore: true });
+}
+function closeTab(id) {
+  const i = tabs.findIndex(t => t.id === id); if (i < 0) return;
+  tabs.splice(i, 1);
+  if (!tabs.length) { createTab(); return; }
+  if (activeTabId === id) activeTabId = tabs[Math.max(0, i - 1)].id;
+  renderTabs(); const t = currentTab(); go(t.view, { url: t.url, title: t.title, push: false });
+}
+
+/* ========================= NAVIGATION ======================== */
+const PAGE_TITLES = { home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore' };
+
+function go(view_, opts = {}) {
+  const { url = '', title = '', push = true, restore = false } = opts;
+  view = view_;
+  $$('.page').forEach(p => p.classList.remove('active'));
+  const page = $('#page-' + view_); if (page) page.classList.add('active');
+  $$('.side-nav button').forEach(b => b.classList.toggle('active', b.dataset.page === view_));
+
+  if (view_ === 'web') {
+    showWeb(url, title);
+  } else if (view_ === 'search') {
+    // handled by doSearch
+  }
+  // tab bookkeeping
+  const t = currentTab();
+  if (t) {
+    t.view = view_; t.url = url; t.title = title || PAGE_TITLES[view_] || 'Zanik';
+    if (push && !restore) {
+      t.history = t.history.slice(0, t.hi + 1);
+      t.history.push({ view: view_, url, title: t.title });
+      t.hi = t.history.length - 1;
+    }
+    renderTabs();
+  }
+  if (!incognito && (view_ === 'web' || view_ === 'search') && url) addHistory({ url, title: title || url });
+  $('#menuPop').classList.add('hidden');
+  if (view_ === 'files') renderFiles();
+  if (view_ === 'history') renderHistory();
+  if (view_ === 'bookmarks') renderBookmarks();
+  if (view_ === 'downloads') renderDownloads();
+  if (view_ === 'accounts') renderAccounts();
+  if (view_ === 'customize') renderCustomize();
+  if (view_ === 'extensions') renderExtensions();
+  if (view_ === 'settings') renderSettings();
+  if (view_ === 'explore') renderExplore();
+  $('#main').scrollTop = 0;
+}
+function back() { const t = currentTab(); if (!t || t.hi <= 0) return; t.hi--; const h = t.history[t.hi]; go(h.view, { url: h.url, title: h.title, push: false, restore: true }); }
+function forward() { const t = currentTab(); if (!t || t.hi >= t.history.length - 1) return; t.hi++; const h = t.history[t.hi]; go(h.view, { url: h.url, title: h.title, push: false, restore: true }); }
+function reload() { if (view === 'web') { const f = $('#webFrame'); f.src = f.src; } else if (view === 'search') doSearch($('#searchInput').dataset.q || '', true); else go(view, { push: false }); }
+function home() { go('home'); $('#searchInput').value = ''; $('#omnibox').value = ''; }
+
+/* ========================== WEB VIEW ========================= */
+function renderEngineQuick() {
+  const box = $('#engineQuick'); if (!box) return;
+  box.innerHTML = '';
+  Object.entries(ENGINES).forEach(([k, e]) => {
+    const b = el('button', k === cfg.engine ? 'on' : '', e.name);
+    b.onclick = async () => {
+      cfg.engine = k; saveCfg(); renderEngineQuick();
+      const q = $('#omnibox').value.trim() || store.get('lastSearch', '');
+      if (q && !/^https?:/i.test(q)) searchWeb(q);
+      else { toast('Search engine: ' + e.name + ' — type in the address bar'); }
+    };
+    box.appendChild(b);
+  });
+}
+function showWeb(url, title) {
+  renderEngineQuick();
+  const frame = $('#webFrame'), fb = $('#frameFallback');
+  $('#webTitle').textContent = title || hostOf(url) || url;
+  $('#omnibox').value = url;
+  fb.classList.add('hidden'); frame.classList.remove('hidden');
+  if (!url) return;
+  frame.src = url;
+  clearTimeout(showWeb._t);
+  showWeb._t = setTimeout(() => {
+    // iframe embedding blocked → show fallback. We can't read cross-origin doc, so use heuristic hosts.
+    const blocked = /(^|\.)(google|youtube|facebook|instagram|twitter|x|amazon|linkedin|netflix|reddit|github|gmail|whatsapp|apple|microsoft)\./.test(hostOf(url));
+    if (blocked) { frame.classList.add('hidden'); fb.classList.remove('hidden'); }
+  }, 900);
+}
+function openUrl(input, opts = {}) {
+  let url = input.trim(); if (!url) return;
+  if (!/^https?:\/\//i.test(url)) {
+    if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(url) && !url.includes(' ')) url = 'https://' + url;
+    else return searchWeb(url);
+  }
+  const tab = currentTab();
+  if (tab.view === 'home') { go('web', { url, title: hostOf(url) }); }
+  else { go('web', { url, title: hostOf(url) }); }
+}
+
+/* ========================== HISTORY ========================== */
+function addHistory(item) {
+  if (store.get('setHistory', true) === false) return;
+  const last = history[0];
+  if (last && last.url === item.url && Date.now() - last.time < 5000) return;
+  history.unshift({ ...item, time: Date.now() });
+  history = history.slice(0, 1500);
+  store.set('history', history);
+}
+
+/* ========================== SEARCH ========================== */
+/* ---- instant answers: math, time, weather, define, units ---- */
+function safeMath(expr) {
+  let q = String(expr).toLowerCase().trim().replace(/×/g, '*').replace(/÷/g, '/');
+  q = q.replace(/^what is\s+|^calculate\s+|^solve\s+|=$/g, '').trim();
+  // "15% of 240"
+  let m = q.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/);
+  if (m) return { expr: expr.trim(), value: +m[1] * +m[2] / 100 };
+  // plain percentage: "240 + 15%"
+  if (/\d\s*%/.test(q) && !/\d\s*%\s*[\d(]/.test(q)) {
+    const pm = q.match(/^([\d.]+)\s*([+\-])\s*([\d.]+)\s*%$/);
+    if (pm) { const base = +pm[1]; const part = base * (+pm[3]) / 100; return { expr: expr.trim(), value: pm[2] === '+' ? base + part : base - part }; }
+  }
+  if (!/[0-9]/.test(q)) return null;
+  if (!/[+\-*/^%]/.test(q) && !/(sqrt|log|ln|abs|sin|cos|tan|pow)/.test(q)) return null;
+  // whitelist tokens
+  if (/[^0-9+\-*/^%().\s]/.test(q.replace(/sqrt|log|ln|abs|sin|cos|tan|pow|pi|e/g, ''))) return null;
+  let js = q.replace(/\^/g, '**')
+    .replace(/\b(sqrt|log|ln|abs|sin|cos|tan|pow)\b/g, (f) => f === 'ln' ? 'Math.log' : f === 'log' ? 'Math.log10' : f === 'pow' ? 'Math.pow' : 'Math.' + f)
+    .replace(/\bpi\b/g, 'Math.PI');
+  js = js.replace(/(\d+(?:\.\d+)?)\s*%\s*(\d+(?:\.\d+)?)/g, '($1%$2)');
+  try {
+    const v = Function('"use strict";return (' + js + ')')();
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    return { expr: expr.trim(), value: v };
+  } catch { return null; }
+}
+const UNIT = {
+  km: ['length', 1000], m: ['length', 1], cm: ['length', .01], mm: ['length', .001], mile: ['length', 1609.344], miles: ['length', 1609.344], mi: ['length', 1609.344], ft: ['length', .3048], feet: ['length', .3048], foot: ['length', .3048], inch: ['length', .0254], inches: ['length', .0254], in: ['length', .0254], yard: ['length', .9144], yards: ['length', .9144],
+  kg: ['mass', 1], g: ['mass', .001], mg: ['mass', 1e-6], lb: ['mass', .45359237], lbs: ['mass', .45359237], pound: ['mass', .45359237], pounds: ['mass', .45359237], oz: ['mass', .0283495], tonne: ['mass', 1000], ton: ['mass', 1000],
+  l: ['vol', 1], litre: ['vol', 1], liter: ['vol', 1], ml: ['vol', .001], gallon: ['vol', 3.78541], gallons: ['vol', 3.78541], cup: ['vol', .24], tbsp: ['vol', .0147868], tsp: ['vol', .00492892],
+  c: ['temp', 1], celsius: ['temp', 1], f: ['temp', 2], fahrenheit: ['temp', 2], k: ['temp', 3], kelvin: ['temp', 3],
+  b: ['data', 1], byte: ['data', 1], kb: ['data', 1024], mb: ['data', 1048576], gb: ['data', 1073741824], tb: ['data', 1099511627776]
+};
+function convertUnits(q) {
+  const m = q.match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°]+)\s*(?:to|in|into|=)\s*([a-zA-Z°]+)$/);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  let a = m[2].toLowerCase().replace('°', ''), b = m[3].toLowerCase().replace('°', '');
+  if (!UNIT[a] || !UNIT[b] || UNIT[a][0] !== UNIT[b][0]) return null;
+  let out;
+  if (UNIT[a][0] === 'temp') {
+    const toC = v => UNIT[a][1] === 1 ? v : UNIT[a][1] === 2 ? (v - 32) * 5 / 9 : v - 273.15;
+    const fromC = v => UNIT[b][1] === 1 ? v : UNIT[b][1] === 2 ? v * 9 / 5 + 32 : v + 273.15;
+    out = fromC(toC(n));
+  } else out = n * UNIT[a][1] / UNIT[b][1];
+  return { n, a: m[2], b: m[3], out: +out.toFixed(6) };
+}
+const CURRENCY = { usd: 'US Dollar', inr: 'Indian Rupee', eur: 'Euro', gbp: 'British Pound', jpy: 'Japanese Yen', aud: 'Australian Dollar', cad: 'Canadian Dollar', aed: 'UAE Dirham', cny: 'Chinese Yuan', sgd: 'Singapore Dollar' };
+async function convertCurrency(q) {
+  const m = q.match(/^(-?\d+(?:\.\d+)?)?\s*([a-z]{3})\s*(?:to|in|into)\s*([a-z]{3})$/i);
+  if (!m) return null;
+  const a = m[2].toLowerCase(), b = m[3].toLowerCase();
+  if (!CURRENCY[a] || !CURRENCY[b]) return null;
+  const n = m[1] ? parseFloat(m[1]) : 1;
+  try {
+    const j = await (await fetch(`https://open.er-api.com/v6/latest/${a.toUpperCase()}`)).json();
+    const rate = j?.rates?.[b.toUpperCase()];
+    if (!rate) return null;
+    return { n, a, b, rate, out: n * rate, updated: j.time_last_update_utc };
+  } catch { return null; }
+}
+async function instantAnswer(q) {
+  const low = q.toLowerCase().trim();
+
+  // 1. math
+  const math = safeMath(q);
+  if (math) return { html: `<h4>🧮 Instant calculation</h4><div style="font-size:1.6em;font-weight:700;letter-spacing:-.02em">${esc(math.expr)} = ${esc(+math.value.toFixed(10))}</div><p class="muted" style="margin-top:6px">Computed locally — no data sent anywhere.</p>` };
+
+  // 2. unit conversion
+  const cv = convertUnits(q);
+  if (cv) return { html: `<h4>📐 Unit conversion</h4><div style="font-size:1.5em;font-weight:700">${cv.n} ${esc(cv.a)} = ${cv.out} ${esc(cv.b)}</div>` };
+
+  // 3. currency
+  const cur = await convertCurrency(q);
+  if (cur) return { html: `<h4>💱 Currency</h4><div style="font-size:1.5em;font-weight:700">${cur.n} ${esc(cur.a.toUpperCase())} = ${cur.out.toFixed(2)} ${esc(cur.b.toUpperCase())}</div><p class="muted" style="margin-top:6px">1 ${esc(cur.a.toUpperCase())} = ${cur.rate.toFixed(4)} ${esc(cur.b.toUpperCase())} · live rate</p>` };
+
+  // 4. weather in city
+  const wm = low.match(/^(?:weather|temperature|forecast)(?: in| at| for)?\s+(.+)$/);
+  if (wm) {
+    try {
+      const city = wm[1];
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&format=json')).json();
+      const loc = g.results?.[0]; if (!loc) throw 0;
+      const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,uv_index_max&timezone=auto&forecast_days=4`)).json();
+      const c = w.current, code = WEATHER_CODES[c.weather_code] || ['Clear', '🌤️'];
+      const days = w.daily.time.map((d, i) => `<li><b>${new Date(d).toLocaleDateString([], { weekday: 'short' })}</b> ${code[1]} ${Math.round(w.daily.temperature_2m_min[i])}° / ${Math.round(w.daily.temperature_2m_max[i])}°</li>`).join('');
+      return { html: `<h4>🌤️ Weather · ${esc(loc.name)}, ${esc(loc.country_code || '')}</h4>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <div style="font-size:3em;font-weight:700;line-height:1">${Math.round(c.temperature_2m)}°</div>
+          <div><b>${code[1]} ${code[0]}</b><p class="muted">Feels like ${Math.round(c.apparent_temperature)}° · 💧 ${c.relative_humidity_2m}% · 💨 ${Math.round(c.wind_speed_10m)} km/h</p></div>
+        </div><ul style="margin-top:10px">${days}</ul>` };
+    } catch { }
+  }
+
+  // 5. time in city
+  const tm = low.match(/^(?:time|what time is it)(?: in| at)?\s+(.+)$/);
+  if (tm) {
+    try {
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(tm[1]) + '&count=1&format=json')).json();
+      const loc = g.results?.[0]; if (!loc?.timezone) throw 0;
+      const now = new Date().toLocaleString('en-US', { timeZone: loc.timezone, weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: true });
+      return { html: `<h4>🕐 Local time</h4><div style="font-size:1.5em;font-weight:700">${esc(now)}</div><p class="muted">${esc(loc.name)}, ${esc(loc.country_code || '')} · ${esc(loc.timezone)}</p>` };
+    } catch { }
+  }
+
+  // 6. define word
+  const dm = low.match(/^(?:define|meaning of|what does)\s+(.+?)(?:\s+mean)?$/);
+  const singleWord = dm ? dm[1].trim() : (/^[a-zA-Z]{3,20}$/.test(q) ? q : null);
+  if (singleWord) {
+    try {
+      const j = await (await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(singleWord))).json();
+      const e = Array.isArray(j) ? j[0] : null;
+      if (e) {
+        const lines = e.meanings.slice(0, 3).map(m => `<li><i>${esc(m.partOfSpeech)}</i> — ${esc(m.definitions[0]?.definition || '')}</li>`).join('');
+        return { html: `<h4>📖 Dictionary · ${esc(e.word)}</h4>${e.phonetic ? `<p class="muted">${esc(e.phonetic)}</p>` : ''}<ul>${lines}</ul>` };
+      }
+    } catch { }
+  }
+  return null;
+}
+
+async function searchWeb(q) {
+  q = (q || '').trim();
+  if (!q) return;
+  const e = ENGINES[cfg.engine] || ENGINES.google;
+  go('search');
+  $('#searchTitle').textContent = '“' + q + '”';
+  $('#searchMeta').textContent = 'Beast search · ' + e.name + ' · instant results';
+  $('#searchResults').innerHTML = '<div class="muted">Searching the web…</div>';
+  $('#aiAnswer').classList.add('hidden');
+  $('#searchGoogle').onclick = () => window.open(e.url(q), '_blank');
+  $('#searchInput').dataset.q = q;
+  $('#omnibox').value = q;
+  const tab = currentTab(); tab.title = q + ' — Search'; tab.url = e.url(q); renderTabs();
+  addHistory({ url: e.url(q), title: q });
+  store.set('lastSearch', q);
+
+  // instant answer first (fast, no network for math)
+  const ai = $('#aiAnswer');
+  instantAnswer(q).then(ans => {
+    if (!ans) return;
+    ai.innerHTML = `<h4>✨ Instant answer</h4>${ans.html}`;
+    ai.classList.remove('hidden');
+  });
+
+  const key = 'wiki.' + q.toLowerCase().slice(0, 80);
+  const cached = store.get(key, null);
+  if (cached) renderWiki(cached, true);
+  try {
+    const api = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&exsentences=3&pithumbsize=200&format=json&origin=*`;
+    const r = await fetch(api); const j = await r.json();
+    const pages = j?.query?.pages ? Object.values(j.query.pages).sort((a, b) => a.index - b.index) : [];
+    if (!pages.length) throw new Error('no results');
+    const slim = pages.map(p => ({ title: p.title, extract: p.extract, url: p.fullurl, thumb: p.thumbnail?.source }));
+    store.set(key, slim); renderWiki(slim, false);
+  } catch (err) {
+    if (cached) return;
+    $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>Live results unavailable</h3>
+      <p>You look offline or the open API is blocked. Open the full search engine below — it always works.</p>
+      <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open ${e.name} ↗</button></div>`;
+  }
+}
+function renderWiki(pages, fromCache) {
+  const results = $('#searchResults'); results.innerHTML = '';
+  pages.forEach(p => {
+    const d = el('div', 'result');
+    d.innerHTML = `<div class="src"><span>📚 Wikipedia</span> · en.wikipedia.org ${fromCache ? '· <span style="color:var(--accent)">cached</span>' : ''}</div>
+      <div style="display:flex;gap:12px;align-items:flex-start">${p.thumb ? `<img src="${esc(p.thumb)}" loading="lazy" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex:none;border:1px solid var(--border)">` : ''}
+      <div style="min-width:0"><a href="${esc(p.url || '#')}" target="_blank" rel="noopener">${esc(p.title)}</a>
+      <p>${esc((p.extract || 'No preview available.').slice(0, 320))}</p></div></div>`;
+    d.querySelector('a').onclick = ev => { ev.preventDefault(); go('web', { url: p.url, title: p.title }); };
+    results.appendChild(d);
+  });
+  $('#searchMeta').textContent = `${pages.length} results · ${fromCache ? 'cached for offline' : 'live'} · open web`;
+  const ai = $('#aiAnswer');
+  if (!ai.innerHTML && pages[0]?.extract) {
+    ai.innerHTML = `<h4>✨ Quick answer <span class="tag">Wikipedia</span></h4>${esc(pages[0].extract.slice(0, 700))}`;
+    ai.classList.remove('hidden');
+  }
+}
+function doSearch(q, keep) { searchWeb(q); }
+
+/* ========================== FILES ============================ */
+let currentFolder = 'root';
+let fileBlobCache = new Map();
+
+async function saveFile(file, parent = currentFolder) {
+  const id = uid();
+  const meta = { id, name: file.name, size: file.size, type: file.type || 'application/octet-stream', parent, created: Date.now() };
+  try { await idbPut(id, file); } catch (e) { toast('Could not store file'); return; }
+  files.push(meta); store.set('files', files);
+  if (meta.type.startsWith('image/') && typeof URL.createObjectURL === 'function') blobUrls.set(id, URL.createObjectURL(file));
+  renderFiles(); updateStorage();
+  // record in downloads
+  downloads.unshift({ id, name: file.name, size: file.size, time: Date.now(), source: 'Upload' });
+  downloads = downloads.slice(0, 200); store.set('downloads', downloads);
+  return meta;
+}
+function fileIcon(type, name = '') {
+  if (type.startsWith('image/')) return '🖼️';
+  if (type.startsWith('video/')) return '🎬';
+  if (type.startsWith('audio/')) return '🎵';
+  if (type.includes('pdf')) return '📕';
+  if (type.includes('zip') || type.includes('compressed') || /\.(rar|7z|tar|gz)$/i.test(name)) return '🗜️';
+  if (/\.(doc|docx)$/i.test(name) || type.includes('word')) return '📘';
+  if (/\.(xls|xlsx|csv)$/i.test(name) || type.includes('sheet')) return '📗';
+  if (/\.(ppt|pptx)$/i.test(name) || type.includes('presentation')) return '📙';
+  if (/\.(js|ts|jsx|tsx|py|java|c|cpp|cs|go|rs|rb|php|sh|json|html|css|xml|yml|yaml|sql)$/i.test(name)) return '💻';
+  if (/\.(txt|md|rtf|log)$/i.test(name) || type.startsWith('text/')) return '📄';
+  if (/\.(apk|exe|msi|dmg|deb|appimage)$/i.test(name)) return '⚙️';
+  if (/\.(ttf|otf|woff2?)$/i.test(name)) return '🔤';
+  return '📄';
+}
+function updateStorage() {
+  const total = files.reduce((s, f) => s + f.size, 0);
+  $('#fileCount').textContent = files.length;
+  const pct = Math.min(100, Math.max(3, (total / (5 * 1024 ** 3)) * 100));
+  $('#storageFill').style.width = pct + '%';
+  $('#storageText').textContent = `${bytes(total)} of 5 GB free plan`;
+}
+function renderCrumbs() {
+  const c = $('#crumbs'); c.innerHTML = '';
+  const mk = (label, id) => { const b = el('button', null, esc(label)); b.onclick = () => { currentFolder = id; renderFiles(); }; return b; };
+  c.appendChild(mk('🏠 My Files', 'root'));
+  if (currentFolder !== 'root') {
+    c.appendChild(el('span', null, '/'));
+    const f = files.find(f => f.id === currentFolder && f.isFolder);
+    if (f) c.appendChild(mk(f.name, f.id));
+  }
+}
+function renderFiles() {
+  if (!$('#fileGrid')) return;
+  renderCrumbs();
+  const q = ($('#fileSearch')?.value || '').toLowerCase();
+  const sort = $('#fileSort')?.value || 'new';
+  let list = files.filter(f => f.parent === currentFolder && (!q || f.name.toLowerCase().includes(q)));
+  list.sort((a, b) => sort === 'new' ? b.created - a.created : sort === 'old' ? a.created - b.created : sort === 'size' ? b.size - a.size : a.name.localeCompare(b.name));
+  list.sort((a, b) => (b.isFolder ? 1 : 0) - (a.isFolder ? 1 : 0));
+  const grid = $('#fileGrid'); grid.innerHTML = '';
+  $('#fileEmpty').classList.toggle('hidden', files.length > 0);
+  const isList = grid.classList.contains('list');
+  list.forEach(f => {
+    let thumb = fileIcon(f.type, f.name);
+    if (f.type?.startsWith('image/') && blobUrls.has(f.id)) thumb = `<img loading="lazy" src="${blobUrls.get(f.id)}" alt="">`;
+    const card = el('div', 'file-card');
+    card.innerHTML = `<div class="file-thumb">${thumb}</div>
+      <div class="file-name">${esc(f.name)}</div>
+      <div class="file-meta"><span>${f.isFolder ? 'Folder' : bytes(f.size)}</span><span>${ago(f.created)}</span></div>
+      <div class="file-actions">
+        ${f.isFolder ? '' : '<button data-a="dl" title="Download">⬇</button>'}
+        <button data-a="rn" title="Rename">✏️</button>
+        <button data-a="del" title="Delete">🗑</button>
+      </div>`;
+    card.onclick = async e => {
+      const a = e.target.dataset.a;
+      if (a === 'dl') { e.stopPropagation(); downloadFile(f); }
+      if (a === 'rn') { e.stopPropagation(); const n = prompt('Rename', f.name); if (n) { f.name = n; store.set('files', files); renderFiles(); } }
+      if (a === 'del') { e.stopPropagation(); if (confirm('Delete "' + f.name + '"? (folders delete contents)')) deleteFiles(f.id); }
+      if (!a) { if (f.isFolder) { currentFolder = f.id; renderFiles(); } else previewFile(f); }
+    };
+    card.ondragover = e => e.preventDefault();
+    grid.appendChild(card);
+  });
+  const total = files.reduce((s, f) => s + f.size, 0);
+  $('#fileStats').textContent = `${files.length} items · ${bytes(total)} used · ${list.length} shown`;
+  updateStorage();
+}
+function deleteFiles(id) {
+  files = files.filter(f => f.id !== id && f.parent !== id);
+  idbDel(id); blobUrls.delete(id);
+  store.set('files', files); renderFiles(); updateStorage();
+}
+async function downloadFile(f) {
+  const blob = await idbGet(f.id);
+  const a = document.createElement('a');
+  const url = blob ? URL.createObjectURL(blob) : '';
+  a.href = url; a.download = f.name; a.click();
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch { } }, 4000);
+  toast('Downloading ' + f.name);
+  downloads.unshift({ id: f.id, name: f.name, size: f.size, time: Date.now(), source: 'Files' });
+  downloads = downloads.slice(0, 200); store.set('downloads', downloads);
+  $('#dlBadge').textContent = downloads.length;
+  $('#dlBadge').classList.remove('hidden');
+}
+async function previewFile(f) {
+  const body = $('#previewBody');
+  $('#previewModal').classList.remove('hidden');
+  body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)} · ${esc(f.type)} · ${new Date(f.created).toLocaleString()}</div><div class="muted">Loading preview…</div>`;
+  const blob = await idbGet(f.id);
+  if (!blob) { body.innerHTML += '<p class="muted">Preview unavailable.</p>'; return; }
+  let url = ''; try { url = URL.createObjectURL(blob); } catch { }
+  const t = f.type || '';
+  if (t.startsWith('image/')) body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)} · ${esc(t)}</div><img src="${url}" alt="">`;
+  else if (t.startsWith('video/')) body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)}</div><video controls src="${url}"></video>`;
+  else if (t.startsWith('audio/')) body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)}</div><audio controls src="${url}"></audio>`;
+  else if (t.includes('pdf')) body.innerHTML = `<h3>${esc(f.name)}</h3><iframe src="${url}" title="pdf"></iframe>`;
+  else if (t.startsWith('text/') || /\.(txt|md|json|js|css|html|csv|log|xml|yml|yaml|py|java|c|cpp|go|rs|sh|sql)$/i.test(f.name)) {
+    let text = '';
+    try { text = await blobText(blob); } catch { }
+    body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)} · ${esc(t || 'text')}</div><pre>${esc(String(text).slice(0, 60000)) || 'Preview unavailable'}</pre>`;
+  } else {
+    body.innerHTML = `<h3>${esc(f.name)}</h3><div class="pv-meta">${bytes(f.size)} · ${esc(t)}</div>
+      <div class="empty"><div class="empty-icon">${fileIcon(t, f.name)}</div><p>No inline preview for this type.</p>
+      <button class="btn primary" onclick="document.querySelector('#previewBody .dl').click()">Download file</button></div>
+      <a class="dl" href="${url}" download="${esc(f.name)}" style="display:none"></a>`;
+  }
+  $('#previewModal').dataset.url = url;
+}
+
+/* ========================= ACCOUNTS ========================== */
+const PROVIDERS = [
+  { id: 'google', name: 'Google', icon: 'G', color: '#ea4335', sub: 'Gmail · Drive · Photos' },
+  { id: 'microsoft', name: 'Microsoft', icon: '⊞', color: '#00a4ef', sub: 'Outlook · OneDrive · Teams' },
+  { id: 'apple', name: 'Apple', icon: '', color: '#555', sub: 'iCloud · Mail · Notes' },
+  { id: 'github', name: 'GitHub', icon: '🐙', color: '#24292e', sub: 'Code · Repos · Actions' },
+  { id: 'facebook', name: 'Facebook', icon: 'f', color: '#1877f2', sub: 'Social · Messenger' },
+  { id: 'x', name: 'X / Twitter', icon: '𝕏', color: '#111', sub: 'Posts · Spaces' },
+  { id: 'yahoo', name: 'Yahoo', icon: 'y', color: '#6001d2', sub: 'Mail · News' },
+  { id: 'amazon', name: 'Amazon', icon: 'a', color: '#ff9900', sub: 'Shopping · Prime' },
+  { id: 'email', name: 'Email', icon: '✉️', color: '#0ea5e9', sub: 'Any IMAP / SMTP' },
+  { id: 'custom', name: 'Custom', icon: '＋', color: '#64748b', sub: 'Any service' }
+];
+function providerOf(id) { return PROVIDERS.find(p => p.id === id) || PROVIDERS[9]; }
+
+function renderAccounts() {
+  const box = $('#providers'); box.innerHTML = '';
+  PROVIDERS.forEach(p => {
+    const b = el('button', 'provider', `<div class="pl" style="background:${p.color}">${p.icon}</div><b>${p.name}</b><span style="color:var(--muted);font-size:9.5px">${p.sub}</span>`);
+    b.onclick = () => openAccountModal(p);
+    box.appendChild(b);
+  });
+  const list = $('#accountList'); list.innerHTML = '';
+  $('#accountEmpty').classList.toggle('hidden', accounts.length > 0);
+  accounts.forEach(a => {
+    const p = providerOf(a.provider);
+    const row = el('div', 'account-row');
+    row.innerHTML = `<div class="avatar" style="background:linear-gradient(135deg,${p.color},${p.color}aa)">${(a.name || '?')[0].toUpperCase()}</div>
+      <div class="info"><b>${esc(a.name)} ${a.id === activeAccountId ? '<span class="tag green">Active</span>' : ''}</b>
+      <span>${esc(a.email)} · ${p.name}</span></div>
+      ${a.id !== activeAccountId ? '<button class="btn tiny" data-sw>Switch</button>' : '<button class="btn tiny" data-sw disabled style="opacity:.4">Signed in</button>'}
+      <button class="btn tiny danger" data-rm>Remove</button>`;
+    row.querySelector('[data-sw]').onclick = () => { activeAccountId = a.id; store.set('activeAccount', a.id); renderAccounts(); renderChromeProfile(); toast('Switched to ' + a.name); };
+    row.querySelector('[data-rm]').onclick = () => { if (confirm('Remove ' + a.name + '?')) { accounts = accounts.filter(x => x.id !== a.id); if (activeAccountId === a.id) { activeAccountId = accounts[0]?.id || null; store.set('activeAccount', activeAccountId); } store.set('accounts', accounts); renderAccounts(); renderChromeProfile(); } };
+    list.appendChild(row);
+  });
+}
+let pendingProvider = null;
+function openAccountModal(p) {
+  pendingProvider = p;
+  $('#modalLogo').textContent = p.icon;
+  $('#modalLogo').style.background = p.color;
+  $('#modalTitle').textContent = 'Sign in with ' + p.name;
+  $('#accountModal').classList.remove('hidden');
+  $('#accName').focus();
+}
+function toggleProfilePop() {
+  const pop = $('#profilePop');
+  if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
+  pop.innerHTML = '';
+  const head = el('div', 'pop-head', `<b>Accounts</b><span style="font-size:.65em;color:var(--muted)">${incognito ? '🕶 Incognito' : 'Local profiles'}</span>`);
+  pop.appendChild(head);
+  accounts.forEach(a => {
+    const p = providerOf(a.provider);
+    const b = el('button', null, `<span class="avatar" style="width:22px;height:22px;font-size:10px;background:${p.color}">${(a.name || '?')[0].toUpperCase()}</span>
+      <span style="display:flex;flex-direction:column;line-height:1.2;text-align:left"><b style="font-size:1em">${esc(a.name)}</b><span style="font-size:.72em;color:var(--muted)">${esc(a.email)}</span></span>
+      ${a.id === activeAccountId ? '<span class="tag green" style="margin-left:auto">Active</span>' : ''}`);
+    b.onclick = () => { activeAccountId = a.id; store.set('activeAccount', a.id); renderChromeProfile(); renderAccounts(); renderQuickChips(); pop.classList.add('hidden'); toast('Switched to ' + a.name); };
+    pop.appendChild(b);
+  });
+  const add = el('button', null, '＋ Add account');
+  add.onclick = () => { pop.classList.add('hidden'); go('accounts'); openAccountModal(PROVIDERS[0]); };
+  pop.appendChild(add);
+  if (activeAccountId) {
+    const out = el('button', null, '🚪 Sign out of ' + esc(accounts.find(a => a.id === activeAccountId)?.name || 'account'));
+    out.onclick = () => { activeAccountId = null; store.set('activeAccount', null); renderChromeProfile(); renderAccounts(); renderQuickChips(); pop.classList.add('hidden'); toast('Signed out'); };
+    pop.appendChild(out);
+  }
+  pop.classList.remove('hidden');
+  const r = $('#profileChip').getBoundingClientRect();
+  pop.style.top = (r.bottom + 8) + 'px';
+  pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
+}
+function renderChromeProfile() {
+  const a = accounts.find(x => x.id === activeAccountId);
+  $('#chromeAvatar').textContent = a ? (a.name || '?')[0].toUpperCase() : '?';
+  $('#chromeName').textContent = a ? a.name : 'Guest';
+  $('#chromeSub').textContent = a ? a.email : 'Add account';
+  $('#chromeAvatar').style.background = a ? `linear-gradient(135deg,${providerOf(a.provider).color},${providerOf(a.provider).color}aa)` : '';
+}
+
+
+const GOOGLE_SERVICES = [
+  ['Search', '🔍', 'https://google.com'], ['Gmail', '✉️', 'https://mail.google.com'], ['Drive', '📦', 'https://drive.google.com'],
+  ['YouTube', '▶️', 'https://youtube.com'], ['Maps', '🗺️', 'https://maps.google.com'], ['Photos', '🖼️', 'https://photos.google.com'],
+  ['Docs', '📄', 'https://docs.google.com'], ['Sheets', '📊', 'https://sheets.google.com'], ['Slides', '📽️', 'https://slides.google.com'],
+  ['Calendar', '📅', 'https://calendar.google.com'], ['Meet', '🎥', 'https://meet.google.com'], ['Translate', '🌐', 'https://translate.google.com'],
+  ['News', '📰', 'https://news.google.com'], ['Play', '🎬', 'https://play.google.com'], ['Keep', '🗒️', 'https://keep.google.com'],
+  ['Gemini', '✨', 'https://gemini.google.com'], ['Earth', '🌍', 'https://earth.google.com'], ['Chat', '💬', 'https://chat.google.com']
+];
+/* ========================== EXPLORE ========================== */
+const EXPLORE = [
+  ['Search', '🔍', [['Google', '🔍', 'https://www.google.com'], ['Bing', '🅱️', 'https://www.bing.com'], ['DuckDuckGo', '🦆', 'https://duckduckgo.com'], ['Brave Search', '🦁', 'https://search.brave.com'], ['Yahoo', 'y', 'https://www.yahoo.com'], ['Baidu', '🐾', 'https://www.baidu.com']]],
+  ['Social', '💬', [['WhatsApp', '💚', 'https://web.whatsapp.com'], ['Instagram', '📸', 'https://www.instagram.com'], ['Facebook', 'f', 'https://www.facebook.com'], ['X / Twitter', '𝕏', 'https://x.com'], ['LinkedIn', 'in', 'https://www.linkedin.com'], ['Reddit', '👽', 'https://www.reddit.com'], ['Snapchat', '👻', 'https://web.snapchat.com'], ['Pinterest', '📌', 'https://www.pinterest.com'], ['Threads', '@', 'https://www.threads.net'], ['Telegram', '✈️', 'https://web.telegram.org'], ['Discord', '🎮', 'https://discord.com/app'], ['Tumblr', 't', 'https://www.tumblr.com'], ['Mastodon', '🐘', 'https://mastodon.social'], ['Bluesky', '🦋', 'https://bsky.app']]],
+  ['Google', '🔎', GOOGLE_SERVICES.map(([n, i, u]) => [n, i, u])],
+  ['Microsoft', '⊞', [['Outlook', '✉️', 'https://outlook.live.com'], ['OneDrive', '☁️', 'https://onedrive.live.com'], ['Office', '📊', 'https://www.office.com'], ['Teams', '👥', 'https://teams.microsoft.com'], ['Bing Chat', '🤖', 'https://www.bing.com/chat'], ['MS Store', '🛒', 'https://apps.microsoft.com']]],
+  ['Work & Docs', '📄', [['Notion', '📓', 'https://www.notion.so'], ['Canva', '🎨', 'https://www.canva.com'], ['Figma', '🎯', 'https://www.figma.com'], ['Trello', '📋', 'https://trello.com'], ['Slack', '💼', 'https://app.slack.com'], ['Zoom', '🎥', 'https://zoom.us'], ['Dropbox', '📦', 'https://www.dropbox.com'], ['Evernote', '🗒️', 'https://www.evernote.com'], ['Airtable', '📊', 'https://airtable.com'], ['Miro', '🧩', 'https://miro.com'], ['Asana', '✅', 'https://app.asana.com'], ['ClickUp', '🚀', 'https://app.clickup.com'], ['ClickUp Docs', '📑', 'https://docs.clickup.com'], ['Obsidian', '💎', 'https://obsidian.md']]],
+  ['AI', '✨', [['ChatGPT', '🤖', 'https://chatgpt.com'], ['Claude', '🧠', 'https://claude.ai'], ['Gemini', '♊', 'https://gemini.google.com'], ['Perplexity', '🔮', 'https://www.perplexity.ai'], ['Copilot', '🧑‍💻', 'https://copilot.microsoft.com'], ['Grok', '⚡', 'https://grok.com'], ['DeepSeek', '🐋', 'https://chat.deepseek.com'], ['Mistral', '🌬️', 'https://chat.mistral.ai'], ['HuggingFace', '🤗', 'https://huggingface.co'], ['Midjourney', '🎨', 'https://www.midjourney.com'], ['Suno', '🎵', 'https://suno.com'], ['ElevenLabs', '🔊', 'https://elevenlabs.io']]],
+  ['Video & Music', '🎬', [['YouTube', '▶️', 'https://www.youtube.com'], ['Netflix', '🎥', 'https://www.netflix.com'], ['Prime Video', '🍿', 'https://www.primevideo.com'], ['Disney+', '🏰', 'https://www.disneyplus.com'], ['Spotify', '🎧', 'https://open.spotify.com'], ['Apple Music', '🎼', 'https://music.apple.com'], ['SoundCloud', '☁️', 'https://soundcloud.com'], ['Twitch', '📺', 'https://www.twitch.tv'], ['Vimeo', '🎞️', 'https://vimeo.com'], ['Hotstar', '⭐', 'https://www.hotstar.com'], ['Plex', '📼', 'https://app.plex.tv'], ['Audiomack', '🔥', 'https://audiomack.com']]],
+  ['Shopping', '🛒', [['Amazon', '📦', 'https://www.amazon.in'], ['Flipkart', '🛍️', 'https://www.flipkart.com'], ['eBay', '🏷️', 'https://www.ebay.com'], ['Myntra', '👗', 'https://www.myntra.com'], ['Alibaba', '🏭', 'https://www.alibaba.com'], ['AliExpress', '✈️', 'https://www.aliexpress.com'], ['Etsy', '🧶', 'https://www.etsy.com'], ['Meesho', '🏪', 'https://www.meesho.com']]],
+  ['News', '📰', [['Google News', '📰', 'https://news.google.com'], ['BBC', '🇬🇧', 'https://www.bbc.com/news'], ['CNN', '📺', 'https://www.cnn.com'], ['Reuters', '📡', 'https://www.reuters.com'], ['The Hindu', '🗞️', 'https://www.thehindu.com'], ['Times of India', '🇮🇳', 'https://timesofindia.indiatimes.com'], ['NDTV', '📻', 'https://www.ndtv.com'], ['Hacker News', '🟠', 'https://news.ycombinator.com'], ['The Verge', '🌀', 'https://www.theverge.com'], ['TechCrunch', '🚀', 'https://techcrunch.com']]],
+  ['Dev', '💻', [['GitHub', '🐙', 'https://github.com'], ['GitLab', '🦊', 'https://gitlab.com'], ['Stack Overflow', '📚', 'https://stackoverflow.com'], ['MDN', '📖', 'https://developer.mozilla.org'], ['CodePen', '🖊️', 'https://codepen.io'], ['Vercel', '▲', 'https://vercel.com'], ['npm', '📦', 'https://www.npmjs.com'], ['Replit', '♻️', 'https://replit.com'], ['Vercel Docs', '📘', 'https://vercel.com/docs'], ['Docker Hub', '🐳', 'https://hub.docker.com'], ['Kaggle', '🧪', 'https://www.kaggle.com'], ['LeetCode', '🧮', 'https://leetcode.com']]],
+  ['Learning', '🎓', [['Wikipedia', '📚', 'https://en.wikipedia.org'], ['Coursera', '🎓', 'https://www.coursera.org'], ['Khan Academy', '🏛️', 'https://www.khanacademy.org'], ['Udemy', '🧑‍🏫', 'https://www.udemy.com'], ['Duolingo', '🦉', 'https://www.duolingo.com'], ['edX', '🎯', 'https://www.edx.org'], ['Brilliant', '💡', 'https://brilliant.org'], ['Google Scholar', '🎓', 'https://scholar.google.com'], ['arXiv', '📄', 'https://arxiv.org']]],
+  ['Travel', '✈️', [['Google Maps', '🗺️', 'https://maps.google.com'], ['Uber', '🚗', 'https://www.uber.com'], ['Airbnb', '🏠', 'https://www.airbnb.com'], ['Booking', '🏨', 'https://www.booking.com'], ['IRCTC', '🚆', 'https://www.irctc.co.in'], ['MakeMyTrip', '🧳', 'https://www.makemytrip.com'], ['Skyscanner', '🛫', 'https://www.skyscanner.co.in'], ['Ola', '🛺', 'https://www.olacabs.com']]],
+  ['Money', '💹', [['Google Finance', '📈', 'https://www.google.com/finance'], ['NSE India', '🇮🇳', 'https://www.nseindia.com'], ['Yahoo Finance', '💵', 'https://finance.yahoo.com'], ['CoinMarketCap', '🪙', 'https://coinmarketcap.com'], ['TradingView', '📊', 'https://www.tradingview.com'], ['Zerodha', '📉', 'https://kite.zerodha.com'], ['PayPal', '💳', 'https://www.paypal.com'], ['Groww', '🌱', 'https://groww.in']]],
+  ['Play', '🎮', [['Steam', '🎮', 'https://store.steampowered.com'], ['Epic Games', '🕹️', 'https://store.epicgames.com'], ['Chess.com', '♟️', 'https://www.chess.com'], ['CrazyGames', '🃏', 'https://www.crazygames.com'], ['Roblox', '🧱', 'https://www.roblox.com'], ['Poki', '🎲', 'https://poki.com'], ['Lichess', '♜', 'https://lichess.org']]],
+  ['Utilities', '🛠️', [['Speedtest', '🚀', 'https://www.speedtest.net'], ['Weather', '🌤️', 'https://www.weather.com'], ['Time.is', '🕐', 'https://time.is'], ['Internet Archive', '🏛️', 'https://archive.org'], ['PDF Tools', '📄', 'https://www.ilovepdf.com'], ['TinyPNG', '🖼️', 'https://tinypng.com'], ['DownDetector', '📡', 'https://downdetector.in'], ['Remove.bg', '✂️', 'https://www.remove.bg']]]
+];
+let exploreCat = 'All';
+function renderExplore() {
+  const cats = $('#exploreCats'); if (!cats) return;
+  if (!cats.childElementCount) {
+    ['All', ...EXPLORE.map(x => x[0])].forEach(c => {
+      const b = el('button', exploreCat === c ? 'active' : '', c);
+      b.style.cssText = exploreCat === c ? 'border-color:var(--accent);color:var(--text)' : '';
+      b.onclick = () => { exploreCat = c; cats.innerHTML = ''; renderExplore(); };
+      cats.appendChild(b);
+    });
+    $('#exploreSearch').oninput = renderExplore;
+  }
+  const q = ($('#exploreSearch').value || '').toLowerCase();
+  const grid = $('#exploreGrid'); grid.innerHTML = '';
+  EXPLORE.filter(c => exploreCat === 'All' || c[0] === exploreCat).forEach(([cat, cicon, items]) => {
+    const list = items.filter(i => !q || i[0].toLowerCase().includes(q) || i[2].includes(q));
+    if (!list.length) return;
+    const wrap = el('div', 'explore-cat');
+    wrap.innerHTML = `<h3>${cicon} ${esc(cat)}</h3>`;
+    const g = el('div', 'explore-items');
+    list.forEach(([n, i, u]) => {
+      const a = el('button', 'explore-item');
+      a.innerHTML = `<span class="ex-ic">${i.length <= 2 ? `<b>${esc(i)}</b>` : i}</span><span class="ex-n">${esc(n)}</span>`;
+      a.onclick = () => go('web', { url: u, title: n });
+      g.appendChild(a);
+    });
+    wrap.appendChild(g); grid.appendChild(wrap);
+  });
+  if (!grid.childElementCount) grid.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><h3>Nothing found</h3><p>Try another word.</p></div>';
+}
+
+/* ========================= CUSTOMIZE ========================= */
+function renderCustomize() {
+  const tg = $('#themeGrid'); tg.innerHTML = '';
+  Object.entries(THEMES).forEach(([k, t]) => {
+    const b = el('button', 'theme-swatch' + (cfg.theme === k ? ' active' : ''));
+    b.style.background = `linear-gradient(140deg,${t.a},${t.b})`;
+    b.innerHTML = `<i>${t.label}</i>`;
+    b.onclick = () => { cfg.theme = k; if (k === 'paper') cfg.mode = 'light'; if (k !== 'paper' && cfg.mode === 'light') cfg.mode = 'dark'; cfg.accent = t.a; cfg.accent2 = t.b; saveCfg(); renderCustomize(); renderModeSeg(); };
+    tg.appendChild(b);
+  });
+  const sw = $('#accentSwatches'); sw.innerHTML = '';
+  ACCENTS.forEach(c => {
+    const b = el('button', 'swatch' + (cfg.accent === c ? ' active' : ''));
+    b.style.background = `linear-gradient(135deg,${c},${c}99)`;
+    b.onclick = () => { cfg.accent = c; cfg.accent2 = c; saveCfg(); renderCustomize(); };
+    sw.appendChild(b);
+  });
+  const wg = $('#wallGrid'); wg.innerHTML = '';
+  Object.entries(WALLS).forEach(([k, v]) => {
+    const b = el('button', 'wall-swatch' + (!cfg.wallCustom && cfg.wallpaper === k ? ' active' : ''));
+    b.style.background = v; b.style.backgroundSize = 'cover'; b.title = k;
+    b.onclick = () => { cfg.wallpaper = k; cfg.wallCustom = ''; saveCfg(); renderCustomize(); };
+    wg.appendChild(b);
+  });
+  $('#fontRange').value = cfg.font; $('#fontVal').textContent = cfg.font + 'px';
+  // widgets
+  const wt = $('#widgetToggles'); wt.innerHTML = '';
+  $$('#widgets .widget').forEach(w => {
+    const key = w.dataset.widget;
+    const name = { weather: '🌤️ Weather', clock: '🕐 Clock', news: '📰 News', stocks: '📈 Markets', todo: '✅ To Do', notes: '📝 Notes', services: '🌐 Services', trending: '🔥 Trending' }[key] || key;
+    const l = el('label', 'row-check', `<input type="checkbox" ${cfg.showWidgets[key] !== false ? 'checked' : ''}> ${name}`);
+    l.querySelector('input').onchange = e => { cfg.showWidgets[key] = e.target.checked; saveCfg(); };
+    wt.appendChild(l);
+  });
+  // engines
+  const es = $('#engineSeg'); es.innerHTML = '';
+  Object.entries(ENGINES).forEach(([k, e]) => {
+    const b = el('button', cfg.engine === k ? 'active' : '', e.icon + ' ' + e.name);
+    b.onclick = () => { cfg.engine = k; saveCfg(); renderCustomize(); };
+    es.appendChild(b);
+  });
+  renderModeSeg();
+  $('#customCss').value = cfg.customCss || '';
+  $('#customName').value = cfg.customName || '';
+}
+function renderModeSeg() {
+  $$('#modeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === cfg.mode));
+  $$('#densitySeg button').forEach(b => b.classList.toggle('active', b.dataset.d === cfg.density));
+}
+
+/* ========================== WIDGETS ========================== */
+const WEATHER_CODES = { 0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'], 45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '⛈️'], 71: ['Light snow', '🌨️'], 73: ['Snow', '❄️'], 75: ['Heavy snow', '❄️'], 80: ['Showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Violent showers', '⛈️'], 95: ['Thunderstorm', '⛈️'], 96: ['Thunder + hail', '⛈️'], 99: ['Thunder + hail', '⛈️'] };
+
+async function loadWeather(city = store.get('city', 'New Delhi')) {
+  try {
+    const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json')).json();
+    const loc = g.results?.[0]; if (!loc) throw 0;
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&timezone=auto&forecast_days=3`)).json();
+    const c = w.current, code = WEATHER_CODES[c.weather_code] || ['Clear', '🌤️'];
+    $('#wCity').textContent = loc.name + (loc.country_code ? ', ' + loc.country_code : '');
+    $('#wCity').title = 'Tap to change city';
+    $('#wCity').style.cursor = 'pointer';
+    $('#wCity').onclick = () => { const n = prompt('City name', city); if (n) { store.set('city', n); loadWeather(n); } };
+    $('#wTemp').textContent = Math.round(c.temperature_2m) + '°';
+    $('#wDesc').textContent = `${code[1]} ${code[0]} · feels ${Math.round(c.apparent_temperature)}°`;
+    const t = w.daily;
+    $('.widget[data-widget="weather"] .w-row').innerHTML =
+      `<span>💧 ${c.relative_humidity_2m}%</span><span>💨 ${Math.round(c.wind_speed_10m)} km/h</span><span>☀️ UV ${t.uv_index_max?.[0] ?? '—'}</span><span>📅 ${Math.round(t.temperature_2m_min[0])}° / ${Math.round(t.temperature_2m_max[0])}°</span>`;
+  } catch { $('#wDesc').textContent = 'Offline — weather unavailable'; }
+}
+
+async function loadNews() {
+  try {
+    const j = await (await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8')).json();
+    const ul = $('#newsList'); ul.innerHTML = '';
+    (j.hits || []).slice(0, 6).forEach(h => {
+      const li = el('li', null, `<span>•</span><a href="${esc(h.url || 'https://news.ycombinator.com/item?id=' + h.objectID)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>${esc(h.title)}</b><span style="display:block;font-size:9.5px;opacity:.7">${esc(hostOf(h.url) || 'news.ycombinator.com')} · ▲ ${h.points || 0}</span></a>`);
+      li.querySelector('a').onclick = e => { e.preventDefault(); go('web', { url: h.url || ('https://news.ycombinator.com/item?id=' + h.objectID), title: h.title }); };
+      ul.appendChild(li);
+    });
+    if (!j.hits?.length) throw 0;
+  } catch { $('#newsList').innerHTML = '<li>Offline — showing cached headlines unavailable.</li>'; }
+}
+
+function renderStocks() {
+  const seed = new Date().toISOString().slice(0, 10);
+  let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  const rnd = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; };
+  const base = [['SENSEX', 81200], ['NIFTY', 24750], ['NASDAQ', 21800], ['S&P 500', 5900], ['BTC', 96800], ['GOLD', 78200], ['USD/INR', 84.6], ['RELIANCE', 1290]];
+  const ul = $('#stockList'); ul.innerHTML = '';
+  base.forEach(([n, v]) => {
+    const pct = (rnd() * 3.2 - 1.5);
+    const price = v * (1 + pct / 100);
+    const up = pct >= 0;
+    const li = el('li', null, `<b style="flex:1">${n}</b><span>${price > 1000 ? price.toFixed(0) : price.toFixed(2)}</span><span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(pct).toFixed(2)}%</span>`);
+    ul.appendChild(li);
+  });
+}
+
+function renderTodos() {
+  const ul = $('#todoList'); ul.innerHTML = '';
+  if (!todos.length) todos = [{ id: uid(), text: 'Add your first task', done: false }];
+  todos.forEach(t => {
+    const li = el('li', t.done ? 'done' : '');
+    li.innerHTML = `<input type="checkbox" ${t.done ? 'checked' : ''}><b>${esc(t.text)}</b><button style="margin-left:auto;font-size:10px;color:var(--muted)">✕</button>`;
+    li.querySelector('input').onchange = e => { t.done = e.target.checked; store.set('todos', todos); renderTodos(); };
+    li.querySelector('button').onclick = () => { todos = todos.filter(x => x.id !== t.id); store.set('todos', todos); renderTodos(); };
+    ul.appendChild(li);
+  });
+  store.set('todos', todos);
+}
+
+const TRENDING = ['IPL 2026', 'Champions League', 'Bitcoin price', 'Weather in Delhi', 'AI news', 'Stock market today', 'Movie releases', 'Tech deals', 'World news', 'Cricket score', 'Gold rate today', 'Election results'];
+function renderTrending() {
+  const c = $('#trending'); c.innerHTML = '';
+  TRENDING.forEach(t => { const b = el('button', null, '# ' + t); b.onclick = () => searchWeb(t); c.appendChild(b); });
+}
+function renderServices() {
+  const box = $('#services'); box.innerHTML = '';
+  GOOGLE_SERVICES.forEach(([n, i, u]) => {
+    const a = document.createElement('a');
+    a.href = u; a.innerHTML = `<span>${i}</span><span>${n}</span>`;
+    a.onclick = e => { e.preventDefault(); go('web', { url: u, title: n }); };
+    box.appendChild(a);
+  });
+}
+function renderShortcuts() {
+  const box = $('#shortcuts'); box.innerHTML = '';
+  shortcuts.forEach((s, i) => {
+    const d = el('div', 'shortcut');
+    d.innerHTML = `<button class="del" title="Remove">✕</button><button class="sq">${/^https?:/.test(s.icon || '') ? `<img src="${s.icon}" style="width:24px;height:24px;border-radius:6px">` : (s.icon || '🔗')}</button><label>${esc(s.title)}</label>`;
+    d.querySelector('.sq').onclick = () => go('web', { url: s.url, title: s.title });
+    d.querySelector('label').onclick = () => go('web', { url: s.url, title: s.title });
+    d.querySelector('.del').onclick = () => { shortcuts.splice(i, 1); store.set('shortcuts', shortcuts); renderShortcuts(); };
+    box.appendChild(d);
+  });
+  const add = el('div', 'shortcut');
+  add.innerHTML = `<button class="sq" style="border-style:dashed">＋</button><label>Add</label>`;
+  add.onclick = () => { go('customize'); setTimeout(() => $('#scTitle').focus(), 150); };
+  box.appendChild(add);
+}
+function renderQuickChips() {
+  const c = $('#quickChips'); c.innerHTML = '';
+  const a = accounts.find(x => x.id === activeAccountId);
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 21 ? 'Good evening' : 'Late night';
+  if (cfg.customName) c.innerHTML = `<button style="border-color:var(--accent);color:var(--text)">${esc(cfg.customName)}</button>`;
+  else if (a) c.innerHTML = `<button style="border-color:var(--accent);color:var(--text)">${greet}, ${esc(a.name.split(' ')[0])} 👋</button>`;
+  ['📁 My files', '🕘 History', '👤 Accounts', '🎨 Customize', '🔖 Bookmarks', '⬇ Downloads'].forEach(t => {
+    const b = el('button', null, t);
+    const map = { '📁 My files': 'files', '🕘 History': 'history', '👤 Accounts': 'accounts', '🎨 Customize': 'customize', '🔖 Bookmarks': 'bookmarks', '⬇ Downloads': 'downloads' };
+    b.onclick = () => go(map[t]);
+    c.appendChild(b);
+  });
+}
+
+/* clock + focus */
+let focusEnd = null;
+function tickClock() {
+  const d = new Date();
+  $('#clockBig').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  $('#clockSub').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('#datePill').textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  if (focusEnd) {
+    const left = Math.max(0, focusEnd - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
+    $('#focusBtn').textContent = `🍅 ${m}:${String(s).padStart(2, '0')} left`;
+    if (left <= 0) { focusEnd = null; $('#focusBtn').textContent = '🍅 Start 25m focus'; toast('🎉 Focus session complete!'); try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU').play(); } catch {} }
+  }
+}
+
+/* ====================== LISTS / SETTINGS ===================== */
+function renderHistory() {
+  const q = ($('#historySearch')?.value || '').toLowerCase();
+  const box = $('#historyList'); if (!box) return;
+  const items = history.filter(h => !q || (h.title + h.url).toLowerCase().includes(q));
+  box.innerHTML = '';
+  if (!items.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🕘</div><h3>No history yet</h3><p>Pages you visit & searches you make appear here.</p></div>'; return; }
+  items.slice(0, 400).forEach(h => {
+    const r = el('div', 'row');
+    r.innerHTML = `<div class="ico">${h.url.includes('google') ? '🔍' : '🌐'}</div><div class="txt"><b>${esc(h.title || h.url)}</b><span>${esc(h.url)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
+    r.querySelector('.txt').onclick = () => go('web', { url: h.url, title: h.title });
+    r.querySelector('.mini').onclick = () => { history = history.filter(x => x !== h); store.set('history', history); renderHistory(); };
+    box.appendChild(r);
+  });
+}
+function renderBookmarks() {
+  const box = $('#bookmarkList'); box.innerHTML = '';
+  if (!bookmarks.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🔖</div><h3>No bookmarks</h3><p>Hit ☆ in the address bar to save a page.</p></div>'; return; }
+  bookmarks.forEach(b => {
+    const r = el('div', 'row');
+    r.innerHTML = `<div class="ico">🔖</div><div class="txt"><b>${esc(b.title)}</b><span>${esc(b.url)}</span></div><button class="mini">✕</button>`;
+    r.querySelector('.txt').onclick = () => go('web', { url: b.url, title: b.title });
+    r.querySelector('.mini').onclick = () => { bookmarks = bookmarks.filter(x => x !== b); store.set('bookmarks', bookmarks); renderBookmarks(); renderBookmarkBar(); };
+    box.appendChild(r);
+  });
+}
+function renderBookmarkBar() {
+  const bar = $('#bookmarkBar'); bar.innerHTML = '';
+  bar.classList.toggle('hidden', !cfg.bookmarkBar);
+  bookmarks.slice(0, 20).forEach(b => { const x = el('button', null, '🔖 ' + esc(b.title)); x.onclick = () => go('web', { url: b.url, title: b.title }); bar.appendChild(x); });
+}
+function renderDownloads() {
+  const box = $('#downloadList'); box.innerHTML = '';
+  if (!downloads.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">⬇</div><h3>No downloads</h3><p>Upload a file or download one from My Files.</p></div>'; return; }
+  downloads.forEach(d => {
+    const r = el('div', 'row');
+    r.innerHTML = `<div class="ico">${fileIcon('', d.name)}</div><div class="txt"><b>${esc(d.name)}</b><span>${bytes(d.size)} · ${esc(d.source || 'Web')}</span></div><span class="time">${ago(d.time)}</span>`;
+    box.appendChild(r);
+  });
+}
+function renderExtensions() {
+  if (!extensions) extensions = [
+    { id: 'shield', name: 'Beast Shield', icon: '🛡️', desc: 'Blocks trackers, ads & fingerprinting. On by default.', on: true },
+    { id: 'reader', name: 'Reader Mode', icon: '📖', desc: 'Clean, distraction-free article view.', on: false },
+    { id: 'dict', name: 'Dictionary', icon: '📚', desc: 'Double-click any word to define it.', on: true },
+    { id: 'notes', name: 'Quick Notes', icon: '📝', desc: 'Floating scratchpad synced to your home.', on: true },
+    { id: 'dark', name: 'Night Booster', icon: '🌙', desc: 'Force dark mode on bright pages.', on: false },
+    { id: 'unit', name: 'Unit Converter', icon: '📐', desc: 'Convert currency, length, weight inline.', on: true },
+    { id: 'translate', name: 'Translate It', icon: '🌐', desc: 'Translate selected text in one tap.', on: false },
+    { id: 'password', name: 'Password Vault', icon: '🔑', desc: 'Encrypted local password store.', on: true },
+    { id: 'save', name: 'Save to Files', icon: '💾', desc: 'Grab any web file straight into My Files.', on: true },
+    { id: 'shot', name: 'Screenshot', icon: '📸', desc: 'Capture the page & save to My Files.', on: false }
+  ], store.set('extensions', extensions);
+  const box = $('#extList'); box.innerHTML = '';
+  extensions.forEach(x => {
+    const c = el('div', 'ext-card');
+    c.innerHTML = `<div class="ei">${x.icon}</div><div class="info"><b>${esc(x.name)}</b><p>${esc(x.desc)}</p>
+      <label class="switch"><input type="checkbox" ${x.on ? 'checked' : ''}><span></span>${x.on ? 'Enabled' : 'Disabled'}</label></div>`;
+    c.querySelector('input').onchange = e => { x.on = e.target.checked; store.set('extensions', extensions); renderExtensions(); toast(x.name + (x.on ? ' enabled' : ' disabled')); };
+    box.appendChild(c);
+  });
+}
+function renderSettings() {
+  $('#setTracker').checked = store.get('setTracker', true);
+  $('#setHistory').checked = store.get('setHistory', true);
+  $('#setSync').checked = store.get('setSync', true);
+  $('#setCookies').checked = store.get('setCookies', false);
+  $('#setSaver').checked = store.get('setSaver', false);
+  $('#setAnim').checked = cfg.anim;
+  $('#setPreload').checked = store.get('setPreload', true);
+  $('#setNotif').checked = store.get('setNotif', true);
+  $('#setRemind').checked = store.get('setRemind', false);
+  let bytesUsed = 0; for (const k in localStorage) if (k.startsWith('zanik.')) bytesUsed += (localStorage[k] || '').length * 2;
+  bytesUsed += files.reduce((s, f) => s + f.size, 0);
+  $('#dataSize').textContent = bytes(bytesUsed);
+}
+
+/* ========================== MODALS =========================== */
+$$('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.add('hidden'));
+$$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) { m.classList.add('hidden'); if (m.id === 'previewModal' && m.dataset.url) URL.revokeObjectURL(m.dataset.url); } }));
+
+/* =========================== INIT ============================ */
+function init() {
+  applyConfig();
+
+  // accounts
+  if (!accounts.length) accounts = [];
+  renderChromeProfile();
+
+  // tabs
+  createTab();
+
+  // hydrate image thumbnails from IndexedDB (kept out of localStorage for lightness)
+  (async () => {
+    for (const f of files) {
+      if (f.type?.startsWith('image/') && !blobUrls.has(f.id)) {
+        try { const b = await idbGet(f.id); if (b && URL.createObjectURL) blobUrls.set(f.id, URL.createObjectURL(b)); } catch { }
+      }
+    }
+    if (view === 'files') renderFiles();
+  })();
+
+  // home content
+  renderQuickChips(); renderShortcuts(); renderServices(); renderTrending(); renderStocks(); renderTodos(); renderBookmarkBar();
+  $('#quickNote').value = store.get('note', '');
+  loadWeather(); loadNews(); tickClock(); setInterval(tickClock, 1000);
+
+  // sidebar counts
+  updateStorage();
+
+  // sidebar Tools (built dynamically to keep HTML light)
+  const tools = [['translate', '🌐', 'Translate', 'https://translate.google.com/?sl=auto&tl=en'],
+    ['maps', '🗺️', 'Maps', 'https://maps.google.com'], ['mail', '✉️', 'Mail', 'https://mail.google.com'],
+    ['calc', '🧮', 'Calculator', 'calc'], ['ai', '✨', 'Ask Zanik AI', 'ai']];
+  const nav = $('.side-nav');
+  const tlabel = el('div', 'side-tools-label', 'TOOLS');
+  nav.appendChild(tlabel);
+  tools.forEach(([id, ic, name, target]) => {
+    const b = el('button', null, `<span>${ic}</span><label>${name}</label>`);
+    b.dataset.tool = id;
+    b.onclick = () => {
+      if (target === 'calc') { $('#omnibox').focus(); $('#omnibox').value = ''; toast('Type a calculation, e.g. 45*12 + 7'); }
+      else if (target === 'ai') { go('home'); setTimeout(() => $('#searchInput').focus(), 100); }
+      else go('web', { url: target, title: name });
+    };
+    nav.appendChild(b);
+  });
+
+  // deep links: #files, #search?q=..., #accounts ...
+  const route = () => {
+    const h = location.hash.replace(/^#/, ''); if (!h) return;
+    const [page, qs] = h.split('?');
+    if (PAGE_TITLES[page] || page === 'home') go(page);
+    if (page === 'search') { const p = new URLSearchParams(qs || ''); const q = p.get('q'); if (q) { $('#searchInput').value = q; searchWeb(q); } }
+  };
+  route(); addEventListener('hashchange', route);
+
+  // nav
+  $$('.side-nav button').forEach(b => b.onclick = () => go(b.dataset.page));
+  $$('[data-goto]').forEach(b => b.onclick = () => go(b.dataset.goto));
+
+  // omnibox
+  const omni = $('#omnibox');
+  omni.addEventListener('focus', () => { omni.select(); showSuggest(omni.value); });
+  omni.addEventListener('input', () => showSuggest(omni.value));
+  omni.addEventListener('keydown', e => {
+    const sug = $('#suggest');
+    const items = $$('div', sug);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      let i = items.findIndex(x => x.classList.contains('sel'));
+      i = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+      items.forEach(x => x.classList.remove('sel')); items[i]?.classList.add('sel');
+    } else if (e.key === 'Enter') {
+      const sel = $('.suggest .sel');
+      const v = sel ? sel.dataset.v : omni.value;
+      sug.classList.add('hidden');
+      if (sel?.dataset.type === 'url') openUrl(v); else searchWeb(v);
+      omni.blur();
+    } else if (e.key === 'Escape') { sug.classList.add('hidden'); omni.blur(); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.omnibox-wrap')) $('#suggest').classList.add('hidden'); });
+
+  // main buttons
+  $('#backBtn').onclick = back; $('#fwdBtn').onclick = forward; $('#reloadBtn').onclick = reload; $('#homeBtn').onclick = home;
+  $('#newTabBtn').onclick = () => createTab();
+  $('#zenBtn').onclick = () => { document.body.classList.toggle('zen'); toast(document.body.classList.contains('zen') ? 'Zen mode — press ◎ or Esc to exit' : 'Chrome restored'); };
+  $('#splitBtn').onclick = () => { document.body.classList.toggle('split'); $('#splitBtn').classList.toggle('on'); toast('Split view ' + (document.body.classList.contains('split') ? 'on' : 'off')); };
+  $('#profileChip').onclick = e => { e.stopPropagation(); toggleProfilePop(); };
+  $('#profilePop').onclick = e => e.stopPropagation();
+  $('#menuBtn').onclick = e => { e.stopPropagation(); $('#menuPop').classList.toggle('hidden'); };
+  $('#menuPop').onclick = e => e.stopPropagation();
+  document.addEventListener('click', () => { $('#menuPop').classList.add('hidden'); $('#profilePop').classList.add('hidden'); });
+  $('#menuBookmarkBar').onclick = () => { cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); toast('Bookmarks bar ' + (cfg.bookmarkBar ? 'shown' : 'hidden')); };
+  $('#menuIncognito').onclick = () => { incognito = !incognito; document.body.classList.toggle('incognito', incognito); toast(incognito ? '🕶 Incognito on — history paused' : 'Incognito off'); };
+  $('#menuInstall').onclick = installPWA;
+  $('#menuAbout').onclick = () => $('#aboutModal').classList.remove('hidden');
+  $('#menuShortcuts').onclick = () => $('#shortcutsModal').classList.remove('hidden');
+  $('#extBtn').onclick = () => go('extensions');
+  $('#dlBtn').onclick = () => go('downloads');
+  $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '⚡ Turbo speed on' : 'Turbo speed off'); };
+
+  // home search
+  $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value; if (q) searchWeb(q); };
+  $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
+  $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
+  $('#webClose').onclick = () => back();
+  $('#fallbackOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
+  $('#webOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
+
+  // bookmark & share
+  $('#bookmarkBtn').onclick = () => {
+    const t = currentTab(); if (!t || !t.url) { toast('Open a page first'); return; }
+    if (bookmarks.some(b => b.url === t.url)) { toast('Already bookmarked'); return; }
+    bookmarks.unshift({ title: t.title || hostOf(t.url), url: t.url, time: Date.now() });
+    store.set('bookmarks', bookmarks); renderBookmarkBar(); renderBookmarks(); toast('🔖 Bookmarked'); $('#bookmarkBtn').classList.add('on');
+  };
+  $('#shareBtn').onclick = async () => {
+    const t = currentTab(); const url = t?.url || location.href;
+    if (navigator.share) { try { await navigator.share({ title: t?.title || 'Zanik', url }); } catch {} }
+    else { await navigator.clipboard?.writeText(url); toast('Link copied'); }
+  };
+
+  // files
+  const upload = async e => { const fl = [...e.target.files]; for (const f of fl) await saveFile(f); toast(fl.length + ' file' + (fl.length > 1 ? 's' : '') + ' added'); e.target.value = ''; };
+  $('#fileInput').onchange = upload; $('#fileInput2').onchange = upload;
+  $('#newFolderBtn').onclick = () => { const n = prompt('Folder name', 'New Folder'); if (!n) return; files.push({ id: uid(), name: n, size: 0, type: 'folder', parent: currentFolder, created: Date.now(), isFolder: true }); store.set('files', files); renderFiles(); };
+  $('#fileSearch').oninput = renderFiles;
+  $('#fileSort').onchange = renderFiles;
+  $('#gridViewBtn').onclick = () => { $('#fileGrid').classList.remove('list'); $('#gridViewBtn').classList.add('active'); $('#listViewBtn').classList.remove('active'); };
+  $('#listViewBtn').onclick = () => { $('#fileGrid').classList.add('list'); $('#listViewBtn').classList.add('active'); $('#gridViewBtn').classList.remove('active'); };
+  $('#pickFolderBtn').onclick = async () => {
+    if (!window.showDirectoryPicker) { toast('Your browser lacks folder access — use Upload'); return; }
+    try {
+      const h = await showDirectoryPicker();
+      let n = 0;
+      for await (const entry of h.values()) {
+        if (entry.kind === 'file') { const f = await entry.getFile(); await saveFile(f); n++; }
+      }
+      toast(n + ' files imported from ' + h.name);
+    } catch (e) { }
+  };
+  const filesPage = $('#page-files');
+  filesPage.addEventListener('dragover', e => { e.preventDefault(); filesPage.style.outline = '2px dashed var(--accent)'; });
+  filesPage.addEventListener('dragleave', () => filesPage.style.outline = '');
+  filesPage.addEventListener('drop', async e => { e.preventDefault(); filesPage.style.outline = ''; for (const f of [...e.dataTransfer.files]) await saveFile(f); toast('Files dropped'); });
+
+  // accounts
+  $('#addAccountBtn').onclick = () => openAccountModal(PROVIDERS[0]);
+  $('#accountForm').onsubmit = e => {
+    e.preventDefault();
+    const a = { id: uid(), name: $('#accName').value.trim(), email: $('#accEmail').value.trim(), provider: pendingProvider.id, added: Date.now() };
+    accounts.push(a); activeAccountId = a.id;
+    store.set('accounts', accounts); store.set('activeAccount', a.id);
+    $('#accountModal').classList.add('hidden'); e.target.reset();
+    renderAccounts(); renderChromeProfile(); renderQuickChips();
+    toast('✅ Signed in with ' + pendingProvider.name);
+  };
+
+  // history
+  $('#historySearch').oninput = renderHistory;
+  $('#clearHistory').onclick = () => { if (confirm('Clear all history?')) { history = []; store.set('history', history); renderHistory(); toast('History cleared'); } };
+  $('#clearDownloads').onclick = () => { downloads = []; store.set('downloads', downloads); renderDownloads(); $('#dlBadge').classList.add('hidden'); };
+
+  // customize
+  $('#fontRange').oninput = e => { cfg.font = +e.target.value; $('#fontVal').textContent = cfg.font + 'px'; saveCfg(); };
+  $('#applyCss').onclick = () => { cfg.customCss = $('#customCss').value; saveCfg(); toast('CSS applied'); };
+  $('#customName').oninput = e => { cfg.customName = e.target.value; store.set('cfg', cfg); renderQuickChips(); };
+  $('#wallUpload').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { cfg.wallCustom = `url("${r.result}") center/cover no-repeat fixed`; saveCfg(); renderCustomize(); toast('Wallpaper applied'); };
+    r.readAsDataURL(f);
+  };
+  $('#shortcutForm').onsubmit = e => {
+    e.preventDefault();
+    let u = $('#scUrl').value.trim(); if (!/^https?:/.test(u)) u = 'https://' + u;
+    shortcuts.push({ title: $('#scTitle').value.trim() || hostOf(u), url: u, icon: '🔗' });
+    store.set('shortcuts', shortcuts); renderShortcuts(); e.target.reset(); toast('Shortcut added');
+  };
+  $$('#modeSeg button').forEach(b => b.onclick = () => { cfg.mode = b.dataset.mode; if (cfg.mode === 'dark' && cfg.theme === 'paper') cfg.theme = 'midnight'; saveCfg(); renderModeSeg(); renderCustomize(); });
+  $$('#densitySeg button').forEach(b => b.onclick = () => { cfg.density = b.dataset.d; saveCfg(); renderModeSeg(); });
+  $('#exportCfg').onclick = () => {
+    const data = {};
+    for (const k in localStorage) if (k.startsWith('zanik.')) data[k] = localStorage[k];
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'zanik-config.json'; a.click();
+    toast('Config exported');
+  };
+  $('#importCfg').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); location.reload(); } catch { toast('Invalid config file'); } };
+    r.readAsText(f);
+  };
+  $('#resetCfg').onclick = () => { if (confirm('Reset theme, layout & customization? (files stay)')) { cfg = { ...DEFAULT_CFG }; store.set('cfg', cfg); location.reload(); } };
+
+  // settings
+  const setBind = (id, key, def) => { const n = $('#' + id); if (!n) return; n.onchange = () => { store.set(key, n.checked); applySetting(key, n.checked); }; };
+  setBind('setTracker', 'setTracker', true); setBind('setHistory', 'setHistory', true); setBind('setSync', 'setSync', true);
+  setBind('setCookies', 'setCookies', false); setBind('setSaver', 'setSaver', false); setBind('setPreload', 'setPreload', true);
+  setBind('setNotif', 'setNotif', true); setBind('setRemind', 'setRemind', false);
+  $('#setAnim').onchange = e => { cfg.anim = e.target.checked; saveCfg(); };
+  $('#setLang').onchange = e => { store.set('lang', e.target.value); toast('Language set to ' + e.target.value); };
+  $('#clearAllData').onclick = () => {
+    if (!confirm('Delete ALL Zanik data — files, accounts, history, settings?')) return;
+    for (const k in localStorage) if (k.startsWith('zanik.')) localStorage.removeItem(k);
+    indexedDB.deleteDatabase('zanik-fs');
+    setTimeout(() => location.reload(), 300);
+  };
+
+  // todo
+  $('#addTodoBtn').onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
+  $('#todoForm').onsubmit = e => { e.preventDefault(); const v = $('#todoInput').value.trim(); if (v) { todos.push({ id: uid(), text: v, done: false }); store.set('todos', todos); renderTodos(); } e.target.reset(); $('#todoForm').classList.add('hidden'); };
+  $('#quickNote').oninput = e => store.set('note', e.target.value);
+
+  // focus
+  $('#focusBtn').onclick = () => { if (focusEnd) { focusEnd = null; $('#focusBtn').textContent = '🍅 Start 25m focus'; } else { focusEnd = Date.now() + 25 * 60000; toast('🍅 Focus started — 25 minutes'); } };
+
+  // keyboard
+  document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
+    else if (mod && e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(activeTabId); }
+    else if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); $('#omnibox').focus(); }
+    else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); go('home'); $('#searchInput').focus(); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); incognito = true; document.body.classList.add('incognito'); createTab(); toast('🕶 Incognito tab'); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); }
+    else if (e.key === 'Escape') {
+      if (document.body.classList.contains('zen')) { document.body.classList.remove('zen'); }
+      $$('.modal').forEach(m => m.classList.add('hidden'));
+      $('#menuPop').classList.add('hidden');
+    }
+    else if (e.key === '?' && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $('#shortcutsModal').classList.remove('hidden'); }
+    else if (e.altKey && e.key === 'ArrowLeft') back();
+    else if (e.altKey && e.key === 'ArrowRight') forward();
+  });
+
+  // auto light/dark
+  if (typeof matchMedia === 'function') { const mq = matchMedia('(prefers-color-scheme: light)'); mq.addEventListener?.('change', () => { if (cfg.mode === 'auto') applyConfig(); }); }
+
+  // online/offline
+  const onOff = () => { const p = $('#enginePill'); if (p) p.textContent = navigator.onLine ? 'Engine: ' + ENGINES[cfg.engine].name : '⚡ Offline mode'; };
+  addEventListener('online', onOff); addEventListener('offline', onOff);
+
+
+  // PWA
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+function applySetting(key, val) {
+  if (key === 'setSaver') { document.documentElement.style.setProperty('--noimg', val ? '1' : ''); toast(val ? '📶 Data saver on' : 'Data saver off'); }
+  if (key === 'setTracker') toast(val ? '🛡️ Beast shield on' : '⚠️ Tracker blocking off');
+}
+
+function showSuggest(v) {
+  const box = $('#suggest'); box.innerHTML = '';
+  v = (v || '').trim();
+  const add = (txt, val, type, right) => {
+    const d = el('div', null, `<span class="ic">${type === 'url' ? '🌐' : type === 'hist' ? '🕘' : '🔍'}</span>${esc(txt)}<small>${right || ''}</small>`);
+    d.dataset.v = val; d.dataset.type = type === 'url' ? 'url' : 'search';
+    d.onclick = () => { box.classList.add('hidden'); type === 'url' ? openUrl(val) : searchWeb(val); };
+    box.appendChild(d);
+  };
+  const isUrl = /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v) && !v.includes(' ');
+  if (isUrl) add(v, v, 'url', 'open site');
+  if (v) add('Search ' + ENGINES[cfg.engine].name + ' for “' + v + '”', v, 'search', 'Enter');
+  else add('Search the web', '', 'search', '');
+  history.slice(0, 4).forEach(h => { if (v && h.title.toLowerCase().includes(v.toLowerCase())) add(h.title, h.url, 'url', 'history'); });
+  bookmarks.slice(0, 3).forEach(b => { if (!v || b.title.toLowerCase().includes(v.toLowerCase())) add(b.title, b.url, 'url', 'saved'); });
+  if (!v) {
+    add('My Files', 'files', 'search', 'page'); // handled as search? keep simple
+    box.lastChild.onclick = () => { box.classList.add('hidden'); go('files'); };
+    add('Customize Zanik', '', 'search', 'page');
+    box.lastChild.onclick = () => { box.classList.add('hidden'); go('customize'); };
+  }
+  box.classList.remove('hidden');
+}
+
+/* PWA install */
+let deferredPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+async function installPWA() {
+  if (deferredPrompt) { deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; if (r.outcome === 'accepted') toast('Zanik installed 🎉'); deferredPrompt = null; }
+  else toast('Use your browser menu → “Install app / Add to Home Screen”');
+}
+
+/* boot */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+/* expose a couple helpers for inline handlers */
+window.Zanik = { go, searchWeb, toast, cfg: () => cfg, _t: { safeMath, convertUnits, instantAnswer, saveFile } };
