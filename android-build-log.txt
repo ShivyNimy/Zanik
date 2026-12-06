@@ -1,0 +1,68 @@
+27:> Task :app:compileDebugJavaWithJavac FAILED
+28:/home/runner/work/Zanik/Zanik/android/app/src/main/java/com/zanik/browser/TabWebView.java:55: error: cannot find symbol
+29-        setTextZoom(100);
+30-        ^
+31-  symbol:   method setTextZoom(int)
+32-  location: class TabWebView
+33:/home/runner/work/Zanik/Zanik/android/app/src/main/java/com/zanik/browser/MainActivity.java:233: error: cannot find symbol
+34-                t.setTextZoom(Math.round(next));
+35-                 ^
+36-  symbol:   method setTextZoom(int)
+37-  location: variable t of type TabWebView
+38-Note: Some input files use or override a deprecated API.
+--
+43:FAILURE: Build failed with an exception.
+44-
+45:* What went wrong:
+46-Execution failed for task ':app:compileDebugJavaWithJavac'.
+47-> Compilation failed; see the compiler error output for details.
+48-
+49-* Try:
+50-> Run with --info option to get more log output.
+--
+86:Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler error output for details.
+87-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:79)
+88-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:46)
+89-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
+90-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
+91-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugManifestForPackage
+> Task :app:compressDebugAssets
+> Task :app:processDebugResources
+> Task :app:desugarDebugFileDependencies
+
+> Task :app:compileDebugJavaWithJavac FAILED
+/home/runner/work/Zanik/Zanik/android/app/src/main/java/com/zanik/browser/TabWebView.java:55: error: cannot find symbol
+        setTextZoom(100);
+        ^
+  symbol:   method setTextZoom(int)
+  location: class TabWebView
+/home/runner/work/Zanik/Zanik/android/app/src/main/java/com/zanik/browser/MainActivity.java:233: error: cannot find symbol
+                t.setTextZoom(Math.round(next));
+                 ^
+  symbol:   method setTextZoom(int)
+  location: variable t of type TabWebView
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 errors
