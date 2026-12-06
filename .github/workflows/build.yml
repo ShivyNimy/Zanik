@@ -108,7 +108,7 @@ jobs:
       - name: Build portable + installer EXE
         working-directory: desktop
         continue-on-error: true
-        run: npx electron-builder --win portable nsis --x64 --publish never 2>&1 | tee build.log
+        run: npx electron-builder --win portable --x64 --publish never 2>&1 | tee build.log
 
       - name: Upload build log
         if: always()
@@ -157,11 +157,12 @@ jobs:
       - name: Stage files
         run: |
           mkdir -p downloads/android downloads/desktop downloads/portable downloads/logs
+          # keep exactly one copy of each exe (repo size)
           cp artifacts/android-build-log/build.log downloads/logs/android-build.log 2>/dev/null || true
           cp artifacts/windows-build-log/build.log downloads/logs/windows-build.log 2>/dev/null || true
           cp artifacts/zanik-apk/*.apk downloads/android/ 2>/dev/null || true
           cp artifacts/zanik-exe/*.exe downloads/desktop/ 2>/dev/null || true
-          cp artifacts/zanik-exe/*.exe downloads/portable/ 2>/dev/null || true
+
           ls -lh downloads/*
 
       - name: Write build info
