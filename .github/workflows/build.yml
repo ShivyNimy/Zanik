@@ -194,6 +194,9 @@ jobs:
         with:
           path: artifacts
 
+      - name: Rebuild single-file browser (always current)
+        run: node tools/build-single-file.mjs
+
       - name: Stage files
         run: |
           echo "=== artifacts received ==="

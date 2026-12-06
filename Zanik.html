@@ -1816,7 +1816,8 @@ function renderBookmarkBar() {
 }
 function renderDownloads() {
   const box = $('#downloadList'); box.innerHTML = '';
-  const banner = el('div', 'row', `<div class="ico">📦</div><div class="txt"><b>Want Zanik as an installable app?</b><span>Android .apk · Windows .exe · one-file build for any device</span></div><a class="btn tiny primary" href="downloads.html" target="_blank" style="text-decoration:none">Open downloads →</a>`);
+  const appsHref = location.protocol === 'file:' ? 'https://zanik.vercel.app/downloads' : 'downloads.html';
+  const banner = el('div', 'row', `<div class="ico">📦</div><div class="txt"><b>Want Zanik as an installable app?</b><span>Android .apk · Windows .exe · one-file build for any device</span></div><a class="btn tiny primary" href="${appsHref}" target="_blank" style="text-decoration:none">Open downloads →</a>`);
   banner.style.marginBottom = '10px';
   box.appendChild(banner);
   if (!downloads.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">⬇</div><h3>No downloads</h3><p>Upload a file or download one from My Files.</p></div>'; return; }
@@ -1966,8 +1967,9 @@ function init() {
   $('#menuInstall').onclick = installPWA;
   $('#menuAbout').onclick = () => $('#aboutModal').classList.remove('hidden');
   $('#menuShortcuts').onclick = () => $('#shortcutsModal').classList.remove('hidden');
-  $('#menuApps').onclick = () => window.open('downloads.html', '_blank');
-  $('#getAppsBtn').onclick = () => window.open('downloads.html', '_blank');
+  const APPS_URL = location.protocol === 'file:' ? 'https://zanik.vercel.app/downloads' : 'downloads.html';
+  $('#menuApps').onclick = () => window.open(APPS_URL, '_blank');
+  $('#getAppsBtn').onclick = () => window.open(APPS_URL, '_blank');
   $('#extBtn').onclick = () => go('extensions');
   $('#dlBtn').onclick = () => go('downloads');
   $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '⚡ Turbo speed on' : 'Turbo speed off'); };
