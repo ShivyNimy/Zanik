@@ -414,6 +414,8 @@ body{font-size:var(--fs)}
 .modal-card label input,.panel input{font-size:.8em}
 .result a{font-size:.94em}
 .result p,.result .src{font-size:.75em}
+#page-search .result p,#page-search .result .src,.results.mixed .result p,.results.mixed .result .src{font-size:inherit}
+#page-search .result p{font-size:12.4px}
 .ai-answer{font-size:.81em}
 .ai-answer ul{font-size:.95em}
 .panel h3{font-size:.78em}
@@ -969,7 +971,7 @@ body.zen .engine-strip{display:none!important}
 .rthumb-ico{display:grid;place-items:center;font-size:22px}
 .r-hint,.rhint{font-size:10.5px;color:color-mix(in srgb,var(--accent) 80%,var(--muted))}
 #page-search .result a{font-size:15.4px;line-height:1.32;font-weight:650}
-#page-search .result p{font-size:12.4px;line-height:1.58;margin-top:2px;-webkit-line-clamp:3}
+#page-search .result p{font-size:12.4px;line-height:1.58;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:3}
 .r-media .rthumb{width:72px;height:64px}
 .r-entity .rtag{color:color-mix(in srgb,var(--accent) 85%,var(--muted))}
 .r-world .rtag,.r-archive .rtag{color:var(--muted)}
