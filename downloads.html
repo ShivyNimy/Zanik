@@ -176,9 +176,10 @@
       <div class="ico">🐧</div>
       <h3>Linux — AppImage</h3>
       <p>Single-file AppImage for any Linux distro. Make it executable and run — no packages, no root, no dependencies.</p>
-      <div class="meta"><span>AppImage</span><span class="ok">x86_64</span><span>Any distro</span></div>
+      <div class="meta"><span id="linuxSize">AppImage</span><span class="ok">x86_64</span><span>Any distro</span></div>
       <div class="row">
         <a class="btn" id="linuxBtn" href="downloads/desktop/Zanik-1.0.0-linux-x86_64.AppImage" download>⬇ Download .AppImage</a>
+        <a class="btn ghost small" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Build status ↗</a>
       </div>
     </div>
 
@@ -311,9 +312,13 @@
     }
     if (exe) {
       document.getElementById('exeSize').textContent = fmt(exe[1].size);
-      document.getElementById('tExe').textContent = fmt(exe[1].size);
       document.getElementById('exeBtn').href = 'downloads/' + exe[1].category + '/' + exe[0];
-      document.getElementById('exeBtn').textContent = '⬇ Download .exe';
+      document.getElementById('tExe').textContent = fmt(exe[1].size);
+    }
+    const appimage = Object.entries(files).find(([k]) => k.endsWith('.AppImage'));
+    if (appimage) {
+      document.getElementById('linuxSize').textContent = fmt(appimage[1].size);
+      document.getElementById('linuxBtn').href = 'downloads/' + appimage[1].category + '/' + appimage[0];
     }
     // keep the single-file row honest
     const single = Object.entries(files).find(([k]) => k.endsWith('.html'));

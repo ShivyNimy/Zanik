@@ -7,11 +7,6 @@ on:
     paths:
       - "android/**"
       - "desktop/**"
-      - "index.html"
-      - "app.js"
-      - "style.css"
-      - "sw.js"
-      - "manifest.json"
       - ".github/workflows/build.yml"
 
 permissions:
@@ -138,10 +133,50 @@ jobs:
           path: downloads/desktop/*.exe
           if-no-files-found: error
 
+  # ------------------------------------------------------------- LINUX APPIMAGE
+  appimage:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bundle the browser
+        run: |
+          mkdir -p desktop/web
+          cp index.html app.js style.css sw.js manifest.json icon.svg icon-192.png icon-512.png desktop/web/
+          cp icon-512.png desktop/icon.png
+
+      - name: Install toolchain
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build AppImage
+        working-directory: desktop
+        continue-on-error: true
+        run: npx electron-builder --linux AppImage --x64 --publish never 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-build-log
+          path: desktop/build.log
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zanik-appimage
+          path: desktop/dist/*.AppImage
+          if-no-files-found: warn
+
   # ------------------------------------------------------ PUBLISH TO DOWNLOADS
   publish:
     name: Publish to /downloads
-    needs: [apk, exe]
+    needs: [apk, exe, appimage]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -162,6 +197,8 @@ jobs:
           cp artifacts/windows-build-log/build.log downloads/logs/windows-build.log 2>/dev/null || true
           cp artifacts/zanik-apk/*.apk downloads/android/ 2>/dev/null || true
           cp artifacts/zanik-exe/*.exe downloads/desktop/ 2>/dev/null || true
+          cp artifacts/zanik-appimage/*.AppImage downloads/desktop/ 2>/dev/null || true
+          cp artifacts/linux-build-log/build.log downloads/logs/linux-build.log 2>/dev/null || true
 
           ls -lh downloads/*
 

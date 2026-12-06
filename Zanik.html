@@ -1816,6 +1816,9 @@ function renderBookmarkBar() {
 }
 function renderDownloads() {
   const box = $('#downloadList'); box.innerHTML = '';
+  const banner = el('div', 'row', `<div class="ico">📦</div><div class="txt"><b>Want Zanik as an installable app?</b><span>Android .apk · Windows .exe · one-file build for any device</span></div><a class="btn tiny primary" href="downloads.html" target="_blank" style="text-decoration:none">Open downloads →</a>`);
+  banner.style.marginBottom = '10px';
+  box.appendChild(banner);
   if (!downloads.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">⬇</div><h3>No downloads</h3><p>Upload a file or download one from My Files.</p></div>'; return; }
   downloads.forEach(d => {
     const r = el('div', 'row');
