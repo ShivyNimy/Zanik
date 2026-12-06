@@ -1139,6 +1139,8 @@ function init() {
   $('#fontRange').oninput = e => { cfg.font = +e.target.value; $('#fontVal').textContent = cfg.font + 'px'; saveCfg(); };
   $('#applyCss').onclick = () => { cfg.customCss = $('#customCss').value; saveCfg(); toast('CSS applied'); };
   $('#customName').oninput = e => { cfg.customName = e.target.value; store.set('cfg', cfg); renderQuickChips(); };
+  // data saver / engines live in Settings too
+  const sv = $('#setSaver'); if (sv) sv.onchange = () => { store.set('setSaver', sv.checked); document.documentElement.classList.toggle('saver', sv.checked); toast(sv.checked ? '📶 Data saver on — images in previews load on demand' : 'Data saver off'); };
   $('#wallUpload').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     const r = new FileReader();
