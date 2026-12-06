@@ -67,6 +67,23 @@ device, offline, and looks exactly how you want it to.
 
 ---
 
+## 📦 Download the apps (real builds)
+
+| You want… | Grab this | Size |
+|---|---|---|
+| **Android app** | [`downloads/android/Zanik-1.0.0-android.apk`](downloads/android/Zanik-1.0.0-android.apk) | 3.2 MB |
+| **Windows app (.exe)** | [`downloads/desktop/Zanik-Portable-1.0.0.exe`](downloads/desktop/Zanik-Portable-1.0.0.exe) | 70.6 MB |
+| **Run anywhere, no install** | [`Zanik.html`](Zanik.html) — the entire browser in one file | 144 KB |
+| **Nothing to download** | https://zanik.vercel.app (install as PWA) | — |
+
+Nicely presented at **https://zanik.vercel.app/downloads** — it detects your device and
+offers the right build.
+
+* **APK** — native Android shell (`android/`, Java + WebView) around the same browser engine. Gradle build, debug-signed, opens links, file picker, back-button, rotation-safe, edge-to-edge dark.
+* **EXE** — Electron shell (`desktop/`) bundling the browser for offline use. Portable single exe, no installer or admin rights.
+* **Zanik.html** — `node tools/build-single-file.mjs` inlines the CSS, JS and icon so one file carries the whole app. Works from a USB stick.
+* **Source** for both native shells lives in this repo; CI rebuilds all packages on every push.
+
 ## 🚀 Run it
 
 ```bash
@@ -101,6 +118,13 @@ Or import the repo at [vercel.com/new](https://vercel.com/new) — zero config n
 | `manifest.json` | PWA manifest (installable app) |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icons |
 | `vercel.json` | Deployment config |
+| `downloads.html` | Device-aware download hub |
+| `Zanik.html` | Single-file build (the whole browser) |
+| `tools/build-single-file.mjs` | Builds `Zanik.html` from the source files |
+| `android/` | Native Android app (Gradle, Java, WebView) |
+| `desktop/` | Native desktop app (Electron) |
+| `downloads/` | **Built packages: .apk, .exe, .html** |
+| `.github/workflows/build.yml` | CI that builds and publishes the packages |
 
 All data lives **on the device**: settings/bookmarks/accounts in `localStorage`,
 file binaries in **IndexedDB**. Nothing is uploaded anywhere.

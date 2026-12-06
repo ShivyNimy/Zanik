@@ -315,6 +315,10 @@
       document.getElementById('exeBtn').href = 'downloads/' + exe[1].category + '/' + exe[0];
       document.getElementById('exeBtn').textContent = '⬇ Download .exe';
     }
+    // keep the single-file row honest
+    const single = Object.entries(files).find(([k]) => k.endsWith('.html'));
+    if (single) document.getElementById('singleSize').textContent = fmt(single[1].size);
+
     document.getElementById('buildDot').classList.add('live');
     document.getElementById('buildState').textContent =
       (apk ? 'APK' : 'no APK') + ' · ' + (exe ? 'EXE' : 'no EXE') +
