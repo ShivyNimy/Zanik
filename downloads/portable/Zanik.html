@@ -742,6 +742,7 @@ html.saver img{content-visibility:auto}
             <input id="searchInput" placeholder="Search the web, files, accounts…" autocomplete="off">
             <button type="submit" class="btn primary">Search</button>
             <button type="button" class="btn ghost" id="aiBtn">✨ Ask AI</button>
+            <button type="button" class="btn ghost" id="homeCalcBtn" title="Calculator">🧮</button>
           </form>
           <div class="quick-chips" id="quickChips"></div>
           <div class="shortcuts" id="shortcuts"></div>
@@ -2573,6 +2574,7 @@ function init() {
 
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value; if (q) searchWeb(q); };
+  $('#homeCalcBtn').onclick = () => go('calc');
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webClose').onclick = () => back();

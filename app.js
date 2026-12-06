@@ -1427,6 +1427,7 @@ function init() {
 
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value; if (q) searchWeb(q); };
+  $('#homeCalcBtn').onclick = () => go('calc');
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webClose').onclick = () => back();
