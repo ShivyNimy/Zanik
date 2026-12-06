@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    The Zanik UI (HTML/CSS/JS) is the *chrome*. Every tab gets its own
    Chromium renderer (WebContentsView), so:
-     • sites that refuse iframes (Google, YouTube, X, GitHub…) load fine
+     • sites that refuse iframes (YouTube, X, GitHub…) load fine
      • tabs are fully independent: separate history, separate scroll state
      • back / forward / reload / home use the real navigation stack
      • the address bar drives the engine directly

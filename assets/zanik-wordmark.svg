@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" width="260" height="64" role="img" aria-label="Zanik">
+  <defs>
+    <linearGradient id="zg" gradientUnits="userSpaceOnUse" x1="6" y1="3" x2="58" y2="61">
+      <stop offset="0" stop-color="#4F8CFF"/><stop offset=".52" stop-color="#6F7DFF"/><stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="zl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#zg)"/>
+  <rect width="64" height="64" rx="17" fill="url(#zl)"/>
+  <g fill="none" stroke="#fff" stroke-width="6.6" stroke-linejoin="miter"><path d="M19.6 21.4 H45.4 L18.6 43.4 H44.9"/></g>
+  <rect x="38.4" y="40.4" width="6.5" height="6.5" rx="1.2" fill="#ffd166"/>
+  <text x="80" y="43.5" font-family="'Product Sans','Google Sans',Inter,'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="34" font-weight="500" fill="#ffffff" letter-spacing="0.2">Zanik</text>
+</svg>

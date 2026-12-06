@@ -1,5 +1,8 @@
 /* ===================== ZANIK · BEAST BROWSER — STYLES ===================== */
 *{box-sizing:border-box;margin:0;padding:0}
+/* ---------- Zanik Sans (bundled, offline) ---------- */
+@font-face{font-family:'Zanik Sans';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/zanik-sans-500.woff2') format('woff2')}
+@font-face{font-family:'Zanik Sans';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/zanik-sans-600.woff2') format('woff2')}
 :root{
   --accent:#4f8cff; --accent2:#8b5cf6;
   --bg:#0b0f1a; --bg2:#111726; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.075);
@@ -994,3 +997,128 @@ body.zen .engine-strip{display:none!important}
   .result .src .rhost{max-width:100%}
   .search-rail{display:none}
 }
+
+/* ============================================================
+   v5 — ZANIK HOME · one wordmark, one search field, nothing else
+   A quiet, centred landing page: the brand, the field, three ways
+   in. Everything else lives in the sidebar.
+   ============================================================ */
+.zhome{
+  position:relative; max-width:720px; margin:0 auto;
+  padding:clamp(38px,13vh,132px) 0 40px; text-align:center;
+}
+/* the wordmark: the product name, set like a logo (no icon next to it) */
+.zhome .logo-big{
+  display:inline-block; font-family:'Zanik Sans',var(--font);
+  font-size:clamp(56px,10.4vw,92px); font-weight:600; line-height:1;
+  letter-spacing:-.045em; padding-bottom:.08em;
+  background:linear-gradient(112deg,
+    color-mix(in srgb,var(--text) 96%,#fff) 10%,
+    color-mix(in srgb,var(--accent) 82%,var(--text)) 55%,
+    color-mix(in srgb,var(--accent2) 88%,var(--text)) 96%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 20px 44px color-mix(in srgb,var(--accent) 20%,transparent));
+}
+.zhome .logo-big span{color:inherit;-webkit-text-fill-color:inherit}
+
+/* app launcher row — tiny squares, like a services grid */
+.zservices{
+  display:flex; justify-content:center; flex-wrap:wrap; gap:8px;
+  margin:26px auto 30px; max-width:520px;
+}
+.zservices a{
+  width:56px; display:flex; flex-direction:column; align-items:center; gap:7px;
+  font-size:10.5px; color:var(--muted); text-decoration:none;
+  transition:transform .16s ease, color .16s ease;
+}
+.zservices a i{
+  width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+  font-size:19px; font-style:normal;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--hair);
+  box-shadow:0 10px 24px -20px #000, inset 0 1px 0 rgba(255,255,255,.06);
+}
+.zservices a:hover{transform:translateY(-3px); color:var(--text)}
+.zservices a:hover i{border-color:color-mix(in srgb,var(--accent) 55%,var(--hair));
+  box-shadow:0 16px 30px -22px var(--accent)}
+
+/* the search field: pill, hairline, focus ring — the only loud thing on screen */
+.zsearch{
+  display:flex; align-items:center; gap:10px;
+  height:54px; max-width:640px; margin:0 auto;
+  padding:0 7px 0 20px; border-radius:99px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--hair);
+  box-shadow:0 22px 54px -38px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  transition:box-shadow .2s ease, border-color .2s ease, background .2s ease;
+}
+.zsearch:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--hair))}
+.zsearch:focus-within{
+  background:color-mix(in srgb,var(--bg2) 94%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 66%,var(--border));
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent),
+             0 28px 64px -42px var(--accent);
+}
+.zsearch .zs-ico{display:grid; place-items:center; color:var(--muted); flex:none}
+.zsearch input{
+  flex:1; min-width:0; background:none; border:0; outline:0;
+  font-size:16.5px; padding:0; color:var(--text);
+}
+.zsearch input::placeholder{color:color-mix(in srgb,var(--muted) 88%,transparent)}
+.zsearch .zs-mic{
+  flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  color:var(--muted); background:none; border:0; transition:.15s;
+}
+.zsearch .zs-mic:hover{color:var(--text); background:var(--panel2)}
+.zsearch .zs-go{
+  flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
+  color:#fff; border:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 10px 22px -12px var(--accent);
+  transition:transform .15s ease, filter .15s ease;
+}
+.zsearch .zs-go:hover{transform:scale(1.05); filter:brightness(1.06)}
+
+/* two calm buttons under the field */
+.zbuttons{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:20px 0 0}
+.zbtn{
+  padding:9px 18px; border-radius:10px; font-size:12.5px; color:var(--text);
+  background:var(--panel); border:1px solid var(--hair); transition:.15s;
+}
+.zbtn:hover{background:var(--panel2); border-color:color-mix(in srgb,var(--accent) 45%,var(--hair)); transform:translateY(-1px)}
+
+/* shortcuts sit further down, quieter, and label on top like an app grid */
+.zhome .shortcuts{margin-top:clamp(30px,7vh,64px); gap:14px}
+.zhome .shortcut{width:76px; font-size:11px}
+.zhome .shortcut .sq{
+  width:48px; height:48px; border-radius:15px; font-size:20px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+}
+.zhome .quick-chips{margin-top:16px}
+
+@media(max-width:760px){
+  .zhome{padding-top:clamp(24px,7vh,56px)}
+  .zhome .logo-big{font-size:clamp(48px,15vw,64px)}
+  .zservices{gap:6px; margin:20px auto 22px; max-width:100%}
+  .zservices a{width:52px; font-size:9.5px}
+  .zservices a i{width:38px; height:38px; border-radius:11px; font-size:17px}
+  .zsearch{height:50px; padding:0 6px 0 16px}
+  .zsearch input{font-size:16px}
+  .zsearch .zs-go{width:38px;height:38px}
+  .zhome .shortcuts{margin-top:28px}
+}
+/* light mode: the field is paper, the wordmark just gets a hair darker */
+html[data-mode="light"] .zsearch{background:#fff; box-shadow:0 14px 34px -26px rgba(15,23,42,.5)}
+html[data-mode="light"] .zservices a i{background:#fff}
+html[data-mode="light"] .zbtn{background:#fff}
+
+/* ---------- the mark: transparent image, no gradient behind it ---------- */
+.logo{background:none!important;box-shadow:none!important;padding:0;width:30px;height:30px}
+.logo img{width:30px;height:30px;border-radius:9px;display:block}
+.logo .zglyph{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));font-size:16px;color:#fff}
+.brand-text b{text-transform:lowercase;letter-spacing:-.02em;font-size:16px;font-weight:600;font-family:'Zanik Sans',var(--font)}
+.brand-text span{font-size:7.5px;letter-spacing:.2em;text-transform:uppercase}
+.zhome .logo-big{text-transform:lowercase}
+.zbrand-lockup{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}

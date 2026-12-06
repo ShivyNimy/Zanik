@@ -1,9 +1,10 @@
 /* Zanik service worker — app shell cache, offline-first */
-const CACHE = 'zanik-v5';   // bumped: branded UI + bigger page surface
-const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './assets/zanik-mark.svg'];
+const CACHE = 'zanik-v7';   // bumped: new mark, bundled brand font, branded backdrop, clean start page
+const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './assets/zanik-mark.svg', './assets/fonts/zanik-sans-500.woff2', './assets/fonts/zanik-sans-600.woff2', './assets/zanik-wall.jpg'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  /* one missing shell file must never break the install */
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

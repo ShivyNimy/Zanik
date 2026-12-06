@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Zanik">
   <defs>
-    <linearGradient id="zg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4f8cff"/>
-      <stop offset="0.55" stop-color="#7c6cff"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
+    <linearGradient id="zg" gradientUnits="userSpaceOnUse" x1="6" y1="3" x2="58" y2="61">
+      <stop offset="0" stop-color="#4F8CFF"/><stop offset=".52" stop-color="#6F7DFF"/><stop offset="1" stop-color="#8B5CF6"/>
     </linearGradient>
-    <linearGradient id="zs" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="zl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect x="0" y="0" width="64" height="64" rx="17" fill="url(#zg)"/>
-  <rect x="0" y="0" width="64" height="64" rx="17" fill="url(#zs)"/>
-  <path d="M39.6 12.5 23.4 34.2h7.7l-5.6 17.3 16.6-22.4h-8.2z" fill="#fff"/>
+  <rect width="64" height="64" rx="17" fill="url(#zg)"/>
+  <rect width="64" height="64" rx="17" fill="url(#zl)"/>
+  <g fill="none" stroke="#fff" stroke-width="6.6" stroke-linejoin="miter">
+    <path d="M19.6 21.4 H45.4 L18.6 43.4 H44.9"/>
+  </g>
+  <rect x="38.4" y="40.4" width="6.5" height="6.5" rx="1.2" fill="#ffd166"/>
 </svg>

@@ -35,7 +35,7 @@ import java.util.Map;
  *
  *  • The Zanik UI (android_asset/index.html) is the chrome: sidebar, tabs, theme.
  *  • Every tab is its own real WebView (Android System WebView = Chromium):
- *    Google, YouTube, logins and video all work, because nothing is framed.
+ *    YouTube, webmail, logins and video all work, because nothing is framed.
  *  • Tabs are fully independent — own history, own page, own scroll.
  *  • Java owns browsing; the UI only paints chrome and asks for actions.
  *  • State flows back through window.__zAndroidState({...}) → app.js.

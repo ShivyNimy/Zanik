@@ -143,7 +143,7 @@ public class TabWebView extends WebView {
     public void textZoom(int percent) { getSettings().setTextZoom(percent); }
 
     public void load(String url) {
-        if (url == null || url.isEmpty()) url = "https://www.google.com/";
+        if (url == null || url.isEmpty()) url = "https://duckduckgo.com/";
         loadUrl(url);
     }
 }
