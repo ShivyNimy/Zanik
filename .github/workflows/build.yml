@@ -58,7 +58,19 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        continue-on-error: true
+        run: gradle assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: android/build.log
+          if-no-files-found: ignore
+
+      - name: Fail if no APK
+        run: test -f android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Collect artifacts
         run: |
@@ -95,14 +107,27 @@ jobs:
 
       - name: Build portable + installer EXE
         working-directory: desktop
-        run: npx electron-builder --win portable nsis --x64 --publish never
+        continue-on-error: true
+        run: npx electron-builder --win portable nsis --x64 --publish never 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-log
+          path: desktop/build.log
+          if-no-files-found: ignore
+
+      - name: Fail if no EXE
+        shell: bash
+        run: ls desktop/dist/*.exe
 
       - name: Collect artifacts
         shell: bash
         run: |
           mkdir -p downloads/desktop
           shopt -s nullglob
-          for f in downloads/desktop/*.exe desktop/dist/*.exe; do
+          for f in desktop/dist/*.exe downloads/desktop/*.exe; do
             [ -f "$f" ] && cp "$f" downloads/desktop/ && echo "collected $f"
           done
           ls -lh downloads/desktop

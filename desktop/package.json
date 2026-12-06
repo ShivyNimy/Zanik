@@ -22,7 +22,7 @@
       "icon.png",
       "web/**/*"
     ],
-    "directories": { "output": "../../downloads/desktop", "buildResources": "." },
+    "directories": { "output": "dist", "buildResources": "." },
     "win": {
       "target": [
         { "target": "portable", "arch": ["x64"] },

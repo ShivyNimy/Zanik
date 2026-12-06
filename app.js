@@ -1071,6 +1071,8 @@ function init() {
   $('#menuInstall').onclick = installPWA;
   $('#menuAbout').onclick = () => $('#aboutModal').classList.remove('hidden');
   $('#menuShortcuts').onclick = () => $('#shortcutsModal').classList.remove('hidden');
+  $('#menuApps').onclick = () => window.open('downloads.html', '_blank');
+  $('#getAppsBtn').onclick = () => window.open('downloads.html', '_blank');
   $('#extBtn').onclick = () => go('extensions');
   $('#dlBtn').onclick = () => go('downloads');
   $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '⚡ Turbo speed on' : 'Turbo speed off'); };
