@@ -19,6 +19,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const bytes = n => { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; const i = Math.min(9, Math.floor(Math.log(n) / Math.log(1024))); return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i]; };
 const ago = t => { const d = (Date.now() - t) / 1000; if (d < 60) return 'just now'; if (d < 3600) return Math.floor(d / 60) + 'm ago'; if (d < 86400) return Math.floor(d / 3600) + 'h ago'; if (d < 604800) return Math.floor(d / 86400) + 'd ago'; return new Date(t).toLocaleDateString(); };
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+/* A tab says what the page is — never which search brand served it. Sites put
+   their own name in the title ("gg - Brave Search"); Zanik drops that tail. */
+const PROVIDER_TAIL = /\s*[\-|–—:]\s*(google|google search|bing|bing search|brave|brave search|duckduckgo|duckduckgo search|yahoo|yahoo search|wikipedia|the free encyclopedia|yandex|yandex search|startpage|ecosia)\s*$/i;
+const cleanTitle = t => {
+  let s = String(t || '').trim();
+  const before = s;
+  s = s.replace(PROVIDER_TAIL, '').trim();
+  if (!s && before) return before;              // never blank a tab
+  return s || before;
+};
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('zanik.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -187,6 +197,7 @@ function renderTabs() {
     const n = el('div', 'tab' + (t.id === activeTabId ? ' active' : ''));
     n.draggable = true;
     const icon = t.view === 'web' ? (t.loading ? '◌' : '🌐') : (t.url ? '🔎' : '⚡');
+    const label = cleanTitle(t.title || hostOf(t.url) || 'New Tab');
     n.innerHTML = `<div class="fav">${icon}</div>
       <span class="t">${esc(t.title || hostOf(t.url) || 'New Tab')}</span><button class="x" title="Close tab">✕</button>`;
     n.title = t.url || 'New Tab';
@@ -235,7 +246,7 @@ function syncChromeFromTab(t) {
   $('#fwdBtn').classList.toggle('on', !!t.canForward);
   $('#reloadBtn').textContent = t.loading ? '✕' : '↻';
   $('#reloadBtn').title = t.loading ? 'Stop loading' : 'Reload';
-  const wt = $('#webTitle'); if (wt) wt.textContent = t.title || hostOf(t.url) || 'Page';
+  const wt = $('#webTitle'); if (wt) wt.textContent = cleanTitle(t.title) || hostOf(t.url) || 'Page';
 }
 
 function closeTab(id) {
@@ -495,7 +506,7 @@ window.__zvp = function (s) {
   const tab = tabs.find(t => t.id === s.tabId);
   if (!tab) return;
   if (s.url) { tab.url = s.url; if (s.url !== 'about:blank' && !tab.homeUrl) tab.homeUrl = s.url; }
-  if (s.title) tab.title = s.title;
+  if (s.title) tab.title = cleanTitle(s.title);
   tab.canBack = !!s.canBack; tab.canForward = !!s.canForward;
   tab.loading = !!s.loading; tab.secure = !!s.secure;
   tab.error = s.error || null;
@@ -2259,5 +2270,7 @@ else init();
 
 /* expose a couple helpers for inline handlers */
 window.Zanik = { go, searchWeb, toast, cfg: () => cfg, _t: { safeMath, convertUnits, instantAnswer, saveFile },
+  // tiny hook so a headless check can address the live tab id
+  __tabIdForTest: () => (currentTab() || {}).id,
   // chrome actions, also reachable from the console for quick checks
   back, forward, reload, home, openUrl };
