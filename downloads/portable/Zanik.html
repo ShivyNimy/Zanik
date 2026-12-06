@@ -1455,6 +1455,8 @@ function syncChromeFromTab(t) {
 function closeTab(id) {
   const i = tabs.findIndex(t => t.id === id); if (i < 0) return;
   if (Engine.available) Engine.close(id);
+  const w = webWindows.get(id);
+  if (w) { try { w.close(); } catch { } webWindows.delete(id); }
   const wasActive = id === activeTabId;
   tabs.splice(i, 1);
   if (!tabs.length) { createTab(); return; }
@@ -1746,24 +1748,36 @@ function engineNavigate(tab, url) {
   try { localStorage.setItem('zanik.lastUrl', url); } catch { }
 }
 
-/* Plain-web build only: there is no embedded engine here, so a navigation
-   opens the real site top-level — never an iframe, never a dead frame. */
+/* Plain-web build: the page lives in its own top-level window. We keep the
+   handle (when the browser gives us one) so Back/Forward/Reload can act on the
+   real window instead of pretending. */
+const webWindows = new Map();
+function webNavigate(tab, url, reuse) {
+  if (!tab || !url) return false;
+  if (tab._loadedUrl === url) return true;
+  tab._loadedUrl = url;
+  tab.url = url; tab.view = 'web'; tab.loading = false;
+  tab.title = tab.title && hostOf(tab.title) !== tab.title ? tab.title : (hostOf(url) || url);
+  $('#webBar')?.classList.remove('hidden');
+  const wt = $('#webTitle'); if (wt) wt.textContent = tab.title;
+  const om = $('#omnibox'); if (om) om.value = url;
+  showNativeStage(true);
+  renderTabs(); syncChromeFromTab(tab);
+  try {
+    const w = window.open(url, '_blank', 'noopener');
+    if (w) webWindows.set(tab.id, w);
+  } catch { }
+  if (!incognito) addHistory({ url, title: tab.title });
+  return true;
+}
+
+/* There is no embedded engine here, so a navigation opens the real site
+   top-level — never an iframe, never a dead frame. */
 function webFallbackNavigate(url) {
   url = String(url || '').trim();
   if (!url) return;
   const tab = currentTab();
-  const host = hostOf(url) || url;
-  if (tab) {
-    tab.view = 'web'; tab.url = url; tab._loadedUrl = null; tab.title = host;
-    tab.canBack = false; tab.canForward = false; tab.loading = false;
-  }
-  $('#webBar')?.classList.remove('hidden');
-  if ($('#webTitle')) $('#webTitle').textContent = host;
-  if ($('#omnibox')) $('#omnibox').value = url;
-  showNativeStage(true);           // paints #webNotice, which offers "Open page ↗"
-  renderTabs();
-  if (tab) syncChromeFromTab(tab);
-  // open it for real, right now: the user asked to go to that site
+  if (tab) { webNavigate(tab, url, false); return; }   // paints #webNotice too
   try { window.open(url, '_blank', 'noopener'); } catch { }
 }
 
@@ -3383,7 +3397,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else init();
 
 /* expose a couple helpers for inline handlers */
-window.Zanik = { go, searchWeb, toast, cfg: () => cfg, _t: { safeMath, convertUnits, instantAnswer, saveFile } };
+window.Zanik = { go, searchWeb, toast, cfg: () => cfg, _t: { safeMath, convertUnits, instantAnswer, saveFile },
+  // chrome actions, also reachable from the console for quick checks
+  back, forward, reload, home, openUrl };
 
 </script>
 </body>
