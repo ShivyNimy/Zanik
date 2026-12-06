@@ -60,9 +60,18 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace --console=plain
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
+
+      - name: Report compile errors
+        if: failure()
+        run: |
+          grep -nE "error:|\.java:[0-9]+|FAILURE|What went wrong" -A3 /tmp/gradle.log | head -80 || true
+          echo "::error::Gradle build failed — see the step log above"
 
       - name: Publish APK to downloads/
+        if: success()
         run: |
           set -e
           APK=$(find android/app/build/outputs/apk -name "*.apk" | head -1)

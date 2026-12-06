@@ -2,7 +2,6 @@ package com.zanik.browser;
 
 import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.os.Build;
 import android.os.Message;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
