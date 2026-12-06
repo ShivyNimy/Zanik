@@ -14,8 +14,13 @@ const js = read('app.js');
 // inline the stylesheet
 html = html.replace(/<link rel="stylesheet" href="style\.css">/, () => `<style>\n${css}\n</style>`);
 
+// the Zanik mark travels inside the file (no external fetches)
+const markSvg = read('assets/zanik-mark.svg');
+const markData = 'data:image/svg+xml;base64,' + Buffer.from(markSvg).toString('base64');
+html = html.split('assets/zanik-mark.svg').join(markData);
+
 // inline the app (use a replacer function — `$$` in code would corrupt a plain replacement string)
-html = html.replace(/<script src="app\.js"><\/script>/, () => `<script>\n${js}\n</script>`);
+html = html.replace(/<script src="app\.js"><\/script>/, () => `<script>\n${js.split('assets/zanik-mark.svg').join(markData)}\n</script>`);
 
 // icon as a data URI (no external files needed)
 const iconSvg = read('icon.svg');
