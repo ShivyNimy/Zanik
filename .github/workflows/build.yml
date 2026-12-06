@@ -69,24 +69,17 @@ jobs:
           gradle assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
 
 
-      - name: Save the compile log for inspection
+      - name: Report the compile error
         if: failure()
         run: |
           set +e
-          grep -nE "error:|What went wrong|FAILURE:|Caused by|> Task .*FAILED" -A5 /tmp/gradle.log | head -120 > android-build-log.txt
-          head -40 /tmp/gradle.log >> android-build-log.txt
-          git config user.name "zanik-bot"; git config user.email "bot@zanik.app"
-          cp android-build-log.txt /tmp/abl.txt
-          for i in 1 2 3 4; do
-            git fetch -q origin "${GITHUB_REF_NAME}"
-            git reset --hard -q "origin/${GITHUB_REF_NAME}"
-            cp /tmp/abl.txt android-build-log.txt
-            git add -f android-build-log.txt
-            git commit -qm "ci: android compile log [skip ci]"
-            git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
-            sleep 8
+          # workflow commands become check annotations, which stay readable
+          grep -E "error:|e: |What went wrong|> Task .*FAILED" /tmp/gradle.log | head -20 | while IFS= read -r line; do
+            msg=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/\n/%0A/g')
+            echo "::error title=Android build::${msg}"
           done
-          echo "log size: $(wc -l < android-build-log.txt) lines"
+          echo "---- first lines of the gradle log ----"
+          head -25 /tmp/gradle.log
 
       - name: Publish APK to downloads/
         if: success()
