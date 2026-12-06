@@ -136,20 +136,24 @@ button{cursor:pointer;background:none;border:0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ===================== HOME ===================== */
-.hero{max-width:920px;margin:0 auto;padding:26px 0 10px;text-align:center}
+.hero{max-width:820px;margin:0 auto;padding:clamp(18px,6vh,64px) 0 10px;text-align:center}
 .hero-top{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .pill{font-size:11px;padding:5px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--border);color:var(--muted)}
 .pill.ghost{background:none}
 .logo-big{font-size:clamp(38px,7vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1;background:linear-gradient(120deg,var(--text),color-mix(in srgb,var(--accent) 70%,var(--text)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo-big span{color:var(--accent);-webkit-text-fill-color:var(--accent)}
 .tagline{color:var(--muted);font-size:13.5px;margin:8px 0 20px}
-.search-box{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:99px;padding:6px 6px 6px 16px;max-width:640px;margin:0 auto;transition:.2s}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:99px;padding:7px 7px 7px 18px;max-width:760px;margin:0 auto;transition:.2s}
+.search-box:focus-within{background:var(--bg2)}
+.search-box .sb-ico{font-size:15px;opacity:.9}
+.home-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent)}
-.search-box input{flex:1;background:none;border:0;outline:0;font-size:14.5px;padding:9px 0;min-width:0}
+.search-box input{flex:1;background:none;border:0;outline:0;font-size:16px;padding:11px 0;min-width:0}
+.search-box .btn{padding:9px 20px;border-radius:99px}
 .quick-chips{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:720px}
 .quick-chips button{font-size:11.5px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--border);color:var(--muted);transition:.15s}
 .quick-chips button:hover{background:var(--panel2);color:var(--text);border-color:var(--accent)}
-.shortcuts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.shortcuts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
 .shortcut{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;font-size:11px;color:var(--muted);position:relative}
 .shortcut .sq{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:var(--panel);border:1px solid var(--border);transition:.15s}
 .shortcut:hover .sq{transform:translateY(-3px);border-color:var(--accent);background:var(--panel2)}
@@ -158,7 +162,7 @@ button{cursor:pointer;background:none;border:0}
 .shortcut label{cursor:pointer;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* widgets */
-.widgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:30px;max-width:1400px;margin-left:auto;margin-right:auto}
+.widgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:22px;max-width:1400px;margin-left:auto;margin-right:auto}
 .widget{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px;backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:7px;min-height:120px}
 .widget.wide{grid-column:span 2}
 @media(max-width:700px){.widget.wide{grid-column:span 1}}
@@ -317,7 +321,16 @@ select{background:var(--panel);border:1px solid var(--border);border-radius:9px;
 #widgetToggles{display:grid;grid-template-columns:1fr 1fr;gap:2px}
 
 /* search */
-.results{display:flex;flex-direction:column;gap:14px;max-width:760px}
+/* results occupy the whole pane — bigger is better for reading */
+#page-search{padding:4px clamp(4px,1.6vw,18px) 30px}
+.search-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.search-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px;max-width:none}
+.result{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;min-height:140px}
+.result:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.result p{-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.ai-answer{max-width:none}
+
 .result{display:flex;flex-direction:column;gap:3px}
 .result .src{font-size:10.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .result a{font-size:15px;color:color-mix(in srgb,var(--accent) 85%,#4f8cff);text-decoration:none;line-height:1.35}
@@ -706,6 +719,36 @@ body.has-native-chrome.native-web #sidebar,
 body.has-native-chrome.native-web #chrome{position:relative;z-index:5}
 body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,transparent)}
 
+/* ============ cleaner results + roomy search (v2 of the UI pass) ============ */
+#page-search .result a{font-size:16px;letter-spacing:-.01em}
+#page-search .result p{font-size:12.8px;line-height:1.6;margin-top:4px}
+#page-search .result .src{font-size:11px}
+@media(max-width:760px){
+  .results{grid-template-columns:1fr;gap:12px}
+  .result{min-height:0;padding:12px 13px}
+}
+
+/* ============ first-run engine dialog (web build) ============ */
+.notice-badge{width:46px;height:46px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));box-shadow:0 10px 26px -12px var(--accent)}
+#engineNotice .notice-card{max-width:560px;text-align:left;padding:24px}
+#engineNotice h3{font-size:18px;letter-spacing:-.01em;margin-bottom:10px;text-align:center}
+#engineNotice p{font-size:13px;line-height:1.65;color:var(--muted);margin-bottom:8px}
+#engineNotice code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:.92em}
+.notice-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.notice-list li{font-size:12.8px;line-height:1.6;background:var(--panel2);border-radius:10px;padding:10px 12px}
+.notice-list b{color:var(--text)}
+.notice-foot{margin-top:10px;text-align:center}
+.notice-why{margin-top:10px;font-size:12px;line-height:1.65;color:var(--muted);background:var(--panel2);
+  border-left:2px solid var(--accent);border-radius:8px;padding:10px 12px}
+.notice-why.hidden{display:none!important}
+
+/* YouTube page: honest, one-click path out on the plain web build */
+.yt-notice{margin:0 0 14px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.yt-notice.hidden{display:none!important}
+.yt-notice b{font-size:14px}
+.yt-notice p{font-size:12.5px;line-height:1.6;color:var(--muted);margin:6px 0 10px;max-width:70ch}
+
 </style>
 </head>
 <body>
@@ -809,61 +852,19 @@ body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,trans
       <!-- HOME / NEWTAB -->
       <section id="page-home" class="page active">
         <div class="hero">
-          <div class="hero-top">
-            <span class="pill" id="datePill">—</span>
-            <span class="pill ghost" id="enginePill">Engine: Google</span>
-          </div>
           <h1 class="logo-big">Zanik<span>.</span></h1>
-          <p class="tagline">Search everything. Store everything. Customize everything.</p>
+          <p class="tagline">One bar. Every site. Nothing in the way.</p>
           <form class="search-box" id="searchForm">
-            <span>🔍</span>
-            <input id="searchInput" placeholder="Search the web, files, accounts…" autocomplete="off">
-            <button type="submit" class="btn primary">Search</button>
-            <button type="button" class="btn ghost" id="aiBtn">✨ Ask AI</button>
-            <button type="button" class="btn ghost" id="homeCalcBtn" title="Calculator">🧮</button>
+            <span class="sb-ico">🔍</span>
+            <input id="searchInput" placeholder="Search the web or type a website…" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn primary" id="homeGoBtn">Go</button>
           </form>
-          <div class="quick-chips" id="quickChips"></div>
+          <div class="home-actions">
+            <button class="btn ghost" id="aiBtn">✨ Ask AI</button>
+            <button class="btn ghost" id="homeCalcBtn" title="Calculator">🧮 Calculator</button>
+            <button class="btn ghost" id="homeYtBtn">▶️ YouTube</button>
+          </div>
           <div class="shortcuts" id="shortcuts"></div>
-        </div>
-
-        <div class="widgets" id="widgets">
-          <div class="widget" data-widget="weather">
-            <div class="w-head"><b>🌤️ Weather</b><span id="wCity">New Delhi</span></div>
-            <div class="w-big" id="wTemp">28°</div>
-            <p id="wDesc">Sunny &amp; clear</p>
-            <div class="w-row"><span>💧 42%</span><span>💨 12 km/h</span><span>☀️ UV 6</span></div>
-          </div>
-          <div class="widget" data-widget="clock">
-            <div class="w-head"><b>🕐 Clock</b><span>Local</span></div>
-            <div class="w-big" id="clockBig">--:--</div>
-            <p id="clockSub">—</p>
-            <button class="btn tiny" id="focusBtn">🍅 Start 25m focus</button>
-          </div>
-          <div class="widget" data-widget="news">
-            <div class="w-head"><b>📰 Top News</b><span>Live</span></div>
-            <ul class="mini-list" id="newsList"></ul>
-          </div>
-          <div class="widget" data-widget="stocks">
-            <div class="w-head"><b>📈 Markets</b><span>Today</span></div>
-            <ul class="mini-list" id="stockList"></ul>
-          </div>
-          <div class="widget" data-widget="todo">
-            <div class="w-head"><b>✅ To Do</b><button class="link" id="addTodoBtn">+ Add</button></div>
-            <ul class="mini-list" id="todoList"></ul>
-            <form id="todoForm" class="hidden"><input id="todoInput" placeholder="New task…"><button class="btn tiny primary">Add</button></form>
-          </div>
-          <div class="widget" data-widget="notes">
-            <div class="w-head"><b>📝 Quick Note</b><span>Autosaved</span></div>
-            <textarea id="quickNote" placeholder="Type a note… it saves instantly"></textarea>
-          </div>
-          <div class="widget wide" data-widget="services">
-            <div class="w-head"><b>🌐 All Google Services</b><span>One tap</span></div>
-            <div class="services" id="services"></div>
-          </div>
-          <div class="widget wide" data-widget="trending">
-            <div class="w-head"><b>🔥 Trending Searches</b><span>India &amp; World</span></div>
-            <div class="chips" id="trending"></div>
-          </div>
         </div>
       </section>
 
@@ -1135,8 +1136,16 @@ body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,trans
 
       <!-- YOUTUBE -->
       <section id="page-yt" class="page">
-        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Watch without leaving Zanik — search, browse and play right here.</p></div>
+        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Search here — in the app it plays inside Zanik, in the browser it opens YouTube for real.</p></div>
           <div class="search-mini"><span>🔍</span><input id="ytSearch" placeholder="Search videos…"></div></div>
+        <div id="ytNotice" class="yt-notice hidden">
+          <b>▶️ YouTube in the browser tab</b>
+          <p>YouTube doesn't allow its pages inside other websites, so this browser tab can't play the full site. The <b>.exe</b> and <b>.apk</b> play it natively, or open it top-level:</p>
+          <div class="fb-actions">
+            <button class="btn primary" id="ytOpenSite">Open YouTube ↗</button>
+            <a class="btn" href="downloads.html">⬇ Get the app</a>
+          </div>
+        </div>
         <div class="tool yt-tool">
           <div class="yt-main">
             <div class="yt-player-wrap"><div id="ytPlayer" class="yt-player"></div></div>
@@ -1150,8 +1159,12 @@ body.has-native-chrome #webBar{background:color-mix(in srgb,var(--bg2) 96%,trans
       </section>
 
       <!-- SEARCH RESULTS -->
-      <section id="page-search" class="page">
-        <div class="page-head"><div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div><button class="btn" id="searchGoogle">Open in Google ↗</button></div>
+      <section id="page-search" class="page wide-page">
+        <div class="search-head">
+          <div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
+          <button class="btn primary" id="searchGoogle">Open in Google ↗</button>
+        </div>
+        <div id="searchActions" class="search-actions"></div>
         <div id="aiAnswer" class="ai-answer hidden"></div>
         <div id="searchResults" class="results"></div>
       </section>
@@ -1342,7 +1355,7 @@ function applyConfig() {
     w.classList.toggle('hidden', !on);
   });
   $('#bookmarkBar')?.classList.toggle('hidden', !cfg.bookmarkBar);
-  $('#enginePill').textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
+  const ep = $('#enginePill'); if (ep) ep.textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
   store.set('cfg', cfg);
 }
 function saveCfg() { applyConfig(); }
@@ -1369,9 +1382,13 @@ function createTab(view_ = 'home', title = 'New Tab', url = '') {
   if (view_ === 'web' && url) {
     go('web', { url, title: tab.title, push: false });
     engineNavigate(tab, url);
+  } else if (Engine.available) {
+    // a real browser's new tab is its start page inside the engine
+    const start = homeUrlForTab(tab);
+    go('web', { url: start, title: hostOf(start), push: false });
+    engineNavigate(tab, start);
   } else {
     go('home', { push: false });
-    if (Engine.available) Engine.hide?.();
   }
   return tab;
 }
@@ -1729,6 +1746,27 @@ function engineNavigate(tab, url) {
   try { localStorage.setItem('zanik.lastUrl', url); } catch { }
 }
 
+/* Plain-web build only: there is no embedded engine here, so a navigation
+   opens the real site top-level — never an iframe, never a dead frame. */
+function webFallbackNavigate(url) {
+  url = String(url || '').trim();
+  if (!url) return;
+  const tab = currentTab();
+  const host = hostOf(url) || url;
+  if (tab) {
+    tab.view = 'web'; tab.url = url; tab._loadedUrl = null; tab.title = host;
+    tab.canBack = false; tab.canForward = false; tab.loading = false;
+  }
+  $('#webBar')?.classList.remove('hidden');
+  if ($('#webTitle')) $('#webTitle').textContent = host;
+  if ($('#omnibox')) $('#omnibox').value = url;
+  showNativeStage(true);           // paints #webNotice, which offers "Open page ↗"
+  renderTabs();
+  if (tab) syncChromeFromTab(tab);
+  // open it for real, right now: the user asked to go to that site
+  try { window.open(url, '_blank', 'noopener'); } catch { }
+}
+
 /* Show/hide the native page surface. When it is hidden, Zanik's own pages
    (home, tools, settings) paint normally underneath — like a browser whose
    sidebar tab took over. The page itself keeps running in the engine. */
@@ -1781,6 +1819,44 @@ function hideWebBar() { $('#webBar')?.classList.add('hidden'); showNativeStage(f
 function appUrl() {
   if (location.protocol === 'file:') return 'https://zanik.vercel.app/downloads';
   return 'downloads.html';
+}
+
+/* First-run dialog for the engine-less web build: one clear choice. */
+function showWebEngineNotice() {
+  const old = $('#engineNotice');
+  if (old) old.remove();
+  const wrap = el('div', 'modal');
+  wrap.id = 'engineNotice';
+  wrap.innerHTML = `<div class="modal-card notice-card">
+    <div class="notice-badge">⚡</div>
+    <h3>This browser tab can’t show other websites</h3>
+    <p>Google, YouTube and almost every site refuse to be embedded inside another
+    page (<code>X-Frame-Options</code>). That is a browser rule — no website can
+    work around it.</p>
+    <p><b>Two ways to browse everything, right now:</b></p>
+    <ul class="notice-list">
+      <li><b>The app.</b> Desktop <b>.exe</b> and Android <b>.apk</b> run a real
+      Chromium/WebView engine behind this exact interface — YouTube, Google, logins,
+      video, independent tabs. <button class="btn tiny primary" id="enGetApp">⬇ Get the app</button></li>
+      <li><b>Stay here.</b> Every link still opens in a real browser window, at full
+      speed. <button class="btn tiny" id="enStay">Keep browsing</button></li>
+    </ul>
+    <div class="notice-foot">
+      <button class="btn ghost tiny" id="enMore">Why is it like this?</button>
+    </div>
+    <div id="enWhy" class="hidden notice-why">
+      A web page can only embed another site in an <code>&lt;iframe&gt;</code>, and sites
+      disable that deliberately so nobody can frame their login pages. Zanik's app builds
+      don't use frames at all — each tab gets its own engine renderer, which is why they
+      behave like Chrome.
+    </div></div>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  $('#enGetApp').onclick = () => window.open(appUrl(), '_blank', 'noopener');
+  $('#enStay').onclick = close;
+  $('#enMore').onclick = () => $('#enWhy').classList.toggle('hidden');
+  wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+  wrap.classList.remove('hidden');
 }
 
 /* Honest web-build panel: this page cannot host a site's engine, so the site
@@ -1955,6 +2031,7 @@ async function searchWeb(q) {
   $('#aiAnswer').classList.add('hidden');
   $('#searchGoogle').onclick = () => openUrl(e.url(q));
   $('#searchInput').dataset.q = q;
+  searchActions(q);
   $('#omnibox').value = q;
   const tab = currentTab();
   if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
@@ -2005,6 +2082,19 @@ function renderWiki(pages, fromCache) {
   }
 }
 function doSearch(q, keep) { searchWeb(q); }
+
+/* Show the searched query with a real way to open it, so the results page can
+   never look like "nothing happens". */
+function searchActions(q) {
+  const box = $('#searchActions');
+  if (!box) return;
+  const e = ENGINES[cfg.engine] || ENGINES.google;
+  box.innerHTML = '';
+  const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = fn; box.appendChild(b); };
+  mk('🔎 Search ' + e.name, 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
+  mk('▶️ Open YouTube', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
+  mk('🌐 Open in a new window', '', () => window.open(e.url(q), '_blank', 'noopener'));
+}
 
 /* ========================== FILES ============================ */
 let currentFolder = 'root';
@@ -2446,6 +2536,13 @@ function mdLite(t) {
 
 /* ===================== ▶️ YOUTUBE ===================== */
 function initYT() {
+  // plain web build: say up front that the real site opens in a real window
+  const notice = $('#ytNotice');
+  if (notice) {
+    notice.classList.toggle('hidden', !!Engine.available);
+    const open = $('#ytOpenSite');
+    if (open) open.onclick = () => window.open('https://www.youtube.com/', '_blank', 'noopener');
+  }
   if (initYT._on) return; initYT._on = true;
   const input = $('#ytSearch');
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ytSearch(input.value); } });
@@ -2609,15 +2706,21 @@ function renderCustomize() {
     wg.appendChild(b);
   });
   $('#fontRange').value = cfg.font; $('#fontVal').textContent = cfg.font + 'px';
-  // widgets
+  // home extras (the home screen itself stays minimal on purpose)
   const wt = $('#widgetToggles'); wt.innerHTML = '';
-  $$('#widgets .widget').forEach(w => {
-    const key = w.dataset.widget;
-    const name = { weather: '🌤️ Weather', clock: '🕐 Clock', news: '📰 News', stocks: '📈 Markets', todo: '✅ To Do', notes: '📝 Notes', services: '🌐 Services', trending: '🔥 Trending' }[key] || key;
-    const l = el('label', 'row-check', `<input type="checkbox" ${cfg.showWidgets[key] !== false ? 'checked' : ''}> ${name}`);
-    l.querySelector('input').onchange = e => { cfg.showWidgets[key] = e.target.checked; saveCfg(); };
-    wt.appendChild(l);
-  });
+  if (wt) {
+    const rows = [
+      ['bookmarkBar', '🔖 Bookmarks bar under the tabs'],
+      ['homeShortcuts', '⚡ Show my shortcuts on the home screen']
+    ];
+    rows.forEach(([key, label]) => {
+      const on = key === 'bookmarkBar' ? !!cfg.bookmarkBar : cfg[key] !== false;
+      const l = el('label', 'row-check', `<input type="checkbox" ${on ? 'checked' : ''}> ${label}`);
+      l.querySelector('input').onchange = e => { cfg[key] = e.target.checked; saveCfg(); refreshHomeExtras(); };
+      wt.appendChild(l);
+    });
+    wt.appendChild(el('p', 'muted small', 'The home screen is deliberately bare: search, three actions, your shortcuts. Widgets live on their own pages (Weather, News, Markets, To&nbsp;Do, Notes) in the sidebar.'));
+  }
   // engines
   const es = $('#engineSeg'); es.innerHTML = '';
   Object.entries(ENGINES).forEach(([k, e]) => {
@@ -2638,6 +2741,7 @@ function renderModeSeg() {
 const WEATHER_CODES = { 0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'], 45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '⛈️'], 71: ['Light snow', '🌨️'], 73: ['Snow', '❄️'], 75: ['Heavy snow', '❄️'], 80: ['Showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Violent showers', '⛈️'], 95: ['Thunderstorm', '⛈️'], 96: ['Thunder + hail', '⛈️'], 99: ['Thunder + hail', '⛈️'] };
 
 async function loadWeather(city = store.get('city', 'New Delhi')) {
+  if (!$('#wTemp')) return;          // the minimal home has no weather widget
   try {
     const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json')).json();
     const loc = g.results?.[0]; if (!loc) throw 0;
@@ -2656,6 +2760,7 @@ async function loadWeather(city = store.get('city', 'New Delhi')) {
 }
 
 async function loadNews() {
+  if (!$('#newsList')) return;
   try {
     const j = await (await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8')).json();
     const ul = $('#newsList'); ul.innerHTML = '';
@@ -2669,6 +2774,7 @@ async function loadNews() {
 }
 
 function renderStocks() {
+  if (!$('#stockList')) return;
   const seed = new Date().toISOString().slice(0, 10);
   let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 9973;
   const rnd = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; };
@@ -2684,6 +2790,7 @@ function renderStocks() {
 }
 
 function renderTodos() {
+  if (!$('#todoList')) return;
   const ul = $('#todoList'); ul.innerHTML = '';
   if (!todos.length) todos = [{ id: uid(), text: 'Add your first task', done: false }];
   todos.forEach(t => {
@@ -2698,10 +2805,12 @@ function renderTodos() {
 
 const TRENDING = ['IPL 2026', 'Champions League', 'Bitcoin price', 'Weather in Delhi', 'AI news', 'Stock market today', 'Movie releases', 'Tech deals', 'World news', 'Cricket score', 'Gold rate today', 'Election results'];
 function renderTrending() {
+  if (!$('#trending')) return;
   const c = $('#trending'); c.innerHTML = '';
   TRENDING.forEach(t => { const b = el('button', null, '# ' + t); b.onclick = () => searchWeb(t); c.appendChild(b); });
 }
 function renderServices() {
+  if (!$('#services')) return;
   const box = $('#services'); box.innerHTML = '';
   GOOGLE_SERVICES.forEach(([n, i, u]) => {
     const a = document.createElement('a');
@@ -2710,8 +2819,16 @@ function renderServices() {
     box.appendChild(a);
   });
 }
+/* the two home toggles in Customize */
+function refreshHomeExtras() {
+  const box = $('#shortcuts');
+  if (box) box.classList.toggle('hidden', cfg.homeShortcuts === false);
+  const bar = $('#bookmarkBar');
+  if (bar) bar.classList.toggle('hidden', !cfg.bookmarkBar);
+}
 function renderShortcuts() {
   const box = $('#shortcuts'); box.innerHTML = '';
+  refreshHomeExtras();
   shortcuts.forEach((s, i) => {
     const d = el('div', 'shortcut');
     d.innerHTML = `<button class="del" title="Remove">✕</button><button class="sq">${/^https?:/.test(s.icon || '') ? `<img src="${s.icon}" style="width:24px;height:24px;border-radius:6px">` : (s.icon || '🔗')}</button><label>${esc(s.title)}</label>`;
@@ -2726,7 +2843,7 @@ function renderShortcuts() {
   box.appendChild(add);
 }
 function renderQuickChips() {
-  const c = $('#quickChips'); c.innerHTML = '';
+  const c = $('#quickChips'); if (!c) return; c.innerHTML = '';
   const a = accounts.find(x => x.id === activeAccountId);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 21 ? 'Good evening' : 'Late night';
@@ -2743,10 +2860,11 @@ function renderQuickChips() {
 /* clock + focus */
 let focusEnd = null;
 function tickClock() {
+  const big = $('#clockBig'); if (!big) return;
   const d = new Date();
   $('#clockBig').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   $('#clockSub').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('#datePill').textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const dp = $('#datePill'); if (dp) dp.textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
   if (focusEnd) {
     const left = Math.max(0, focusEnd - Date.now());
     const m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
@@ -2851,6 +2969,9 @@ function init() {
   if (Engine.available) {
     document.body.classList.add('has-native-chrome');
     const E = window.ZanikEngine;
+    // position the page surface before the first navigation, so nothing is
+    // ever drawn under the omnibox or over the sidebar
+    E.show && setTimeout(() => { syncEngineGeometry(); Engine.show?.(); }, 0);
     if (E.onState) E.onState(s => window.__zvp(s));
     if (E.onOpenTab) E.onOpenTab(payload => {
       // the engine may already have created the view: adopt its tab id
@@ -2907,10 +3028,11 @@ function init() {
     E.hide?.();
   } else {
     // plain web build: say it once, honestly, and let it be dismissed
-    if (!window.__zNoticeDismissed) {
-      window.__zNoticeDismissed = true;
-      store.set('noticeDismissed', true);
-      setTimeout(() => toast('💡 Native page rendering lives in the Zanik app (⬇ Get Apps) — this web version opens sites in a real window', 5200), 1200);
+    // The web build cannot render other sites inside a tab, so it opens them
+    // top-level. Say it once, up front, with the way forward — never hide it.
+    if (store.get('webEngineNotice', '') !== 'v1') {
+      store.set('webEngineNotice', 'v1');
+      setTimeout(showWebEngineNotice, 700);
     }
   }
 
@@ -2933,7 +3055,7 @@ function init() {
 
   // home content
   renderQuickChips(); renderShortcuts(); renderServices(); renderTrending(); renderStocks(); renderTodos(); renderBookmarkBar();
-  $('#quickNote').value = store.get('note', '');
+  const qn0 = $('#quickNote'); if (qn0) qn0.value = store.get('note', '');
   const whenIdle = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 900));
   whenIdle(() => { if (navigator.onLine) { loadWeather(); loadNews(); } });
   tickClock(); setInterval(tickClock, 1000);
@@ -3003,6 +3125,7 @@ function init() {
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
   $('#homeCalcBtn').onclick = () => go('calc');
+  $('#homeYtBtn') && ($('#homeYtBtn').onclick = () => go('yt'));
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webOpen').onclick = () => {
@@ -3144,12 +3267,12 @@ function init() {
   $('#main').addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 
   // todo
-  $('#addTodoBtn').onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
-  $('#todoForm').onsubmit = e => { e.preventDefault(); const v = $('#todoInput').value.trim(); if (v) { todos.push({ id: uid(), text: v, done: false }); store.set('todos', todos); renderTodos(); } e.target.reset(); $('#todoForm').classList.add('hidden'); };
-  $('#quickNote').oninput = e => store.set('note', e.target.value);
+  const addTodo = $('#addTodoBtn'); if (addTodo) addTodo.onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
+  const todoForm = $('#todoForm'); if (todoForm) todoForm.onsubmit = e => { e.preventDefault(); const v = $('#todoInput').value.trim(); if (v) { todos.push({ id: uid(), text: v, done: false }); store.set('todos', todos); renderTodos(); } e.target.reset(); $('#todoForm').classList.add('hidden'); };
+  const qn = $('#quickNote'); if (qn) qn.oninput = e => store.set('note', e.target.value);
 
   // focus
-  $('#focusBtn').onclick = () => { if (focusEnd) { focusEnd = null; $('#focusBtn').textContent = '🍅 Start 25m focus'; } else { focusEnd = Date.now() + 25 * 60000; toast('🍅 Focus started — 25 minutes'); } };
+  const fb = $('#focusBtn'); if (fb) fb.onclick = () => { if (focusEnd) { focusEnd = null; fb.textContent = '🍅 Start 25m focus'; } else { focusEnd = Date.now() + 25 * 60000; toast('🍅 Focus started — 25 minutes'); } };
 
   // keyboard
   document.addEventListener('keydown', e => {
