@@ -16,7 +16,7 @@
   <header id="chrome">
     <div class="chrome-top">
       <div class="brand" title="Zanik Browser">
-        <div class="logo">⚡</div>
+        <div class="logo"><img src="assets/zanik-mark.svg" alt="Zanik" width="18" height="18"></div>
         <div class="brand-text"><b>ZANIK</b><span>BEAST BROWSER</span></div>
       </div>
       <div id="tabs" role="tablist"></div>
@@ -38,7 +38,7 @@
       <button class="icon-btn" id="homeBtn" title="Home">⌂</button>
       <div class="omnibox-wrap">
         <span class="lock" id="lockIcon">🔒</span>
-        <input id="omnibox" placeholder="Search Google or type a URL — try “weather in Delhi”" autocomplete="off" spellcheck="false">
+        <input id="omnibox" placeholder="Search Zanik or type a website…" autocomplete="off" spellcheck="false">
         <div id="suggest" class="suggest hidden"></div>
         <button class="icon-btn small" id="bookmarkBtn" title="Bookmark this page">☆</button>
         <button class="icon-btn small" id="shareBtn" title="Share">↗</button>
@@ -66,6 +66,14 @@
       <button class="btn tiny" id="webTryProxy" title="Read this page as text (works everywhere)">🛰 Reader</button>
       <button class="btn tiny" id="webOpen" title="Open in another window">Open ↗</button>
       <button class="btn tiny" id="webClose" title="Close this page">✕</button>
+    </div>
+    <!-- app builds: the page owns the whole window, Zanik keeps this slim strip -->
+    <div id="engineStrip" class="engine-strip">
+      <img class="es-mark" src="assets/zanik-mark.svg" alt="Zanik" width="20" height="20">
+      <span class="es-lock" id="esLock">🔒</span>
+      <span class="es-url" id="esUrl">Search Zanik or type a website…</span>
+      <span class="es-load hidden" id="esLoad">◌</span>
+      <span class="es-hint">⌘ toolbar</span>
     </div>
   </header>
 
@@ -395,13 +403,13 @@
 
       <!-- YOUTUBE -->
       <section id="page-yt" class="page">
-        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Search here — in the app it plays inside Zanik, in the browser it opens YouTube for real.</p></div>
+        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Search videos — played inside Zanik in the app, opened for real in a browser tab.</p></div>
           <div class="search-mini"><span>🔍</span><input id="ytSearch" placeholder="Search videos…"></div></div>
         <div id="ytNotice" class="yt-notice hidden">
-          <b>▶️ YouTube in the browser tab</b>
-          <p>YouTube doesn't allow its pages inside other websites, so this browser tab can't play the full site. The <b>.exe</b> and <b>.apk</b> play it natively, or open it top-level:</p>
+          <b>▶️ Videos in the browser tab</b>
+          <p>This browser tab can't host a full video site inline, so playback opens in a real window. In the <b>.exe</b> and <b>.apk</b> it plays inside Zanik:</p>
           <div class="fb-actions">
-            <button class="btn primary" id="ytOpenSite">Open YouTube ↗</button>
+            <button class="btn primary" id="ytOpenSite">Play in a real window ↗</button>
             <a class="btn" href="downloads.html">⬇ Get the app</a>
           </div>
         </div>
@@ -420,12 +428,21 @@
       <!-- SEARCH RESULTS -->
       <section id="page-search" class="page wide-page">
         <div class="search-head">
-          <div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
-          <button class="btn primary" id="searchGoogle">Open in Google ↗</button>
+          <div class="search-brand">
+            <img class="zmark" src="assets/zanik-mark.svg" alt="" width="34" height="34">
+            <div class="sb-titles"><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
+          </div>
+          <form class="search-inline" id="searchForm2">
+            <span class="si-ico">🔍</span>
+            <input id="searchInput2" placeholder="Search Zanik…" autocomplete="off" spellcheck="false">
+            <button class="btn primary tiny" type="submit">Search</button>
+          </form>
         </div>
         <div id="searchActions" class="search-actions"></div>
-        <div id="aiAnswer" class="ai-answer hidden"></div>
-        <div id="searchResults" class="results"></div>
+        <div class="results-wrap">
+          <div id="aiAnswer" class="ai-answer hidden"></div>
+          <div id="searchResults" class="results"></div>
+        </div>
       </section>
     </main>
   </div>

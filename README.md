@@ -166,7 +166,21 @@ site — that limit is the browser's, not Zanik's.
 The apps keep Zanik's entire UI — sidebar, tabs, themes, animations — and paint
 the page in the native surface below the omnibox. The home screen is deliberately
 bare (one search bar, three actions, your shortcuts); everything else lives on
-its own sidebar page. Tabs are
+its own sidebar page.
+
+**The page gets the window.** In the app builds the toolbar tucks away, so the
+site is framed only by a slim Zanik strip (mark · lock · address). Tap the strip,
+press `Ctrl/⌘+L` or `Ctrl+T` to bring the toolbar back; `Esc` or navigating tucks
+it again. Every change is pushed to the engine, so the page is re-measured to the
+pixel — no gutters, no dead bands.
+
+**It is always Zanik.** Whatever source actually answers a search, the interface
+never borrows its name or logo: the omnibox says “Search Zanik”, results are
+labelled “Zanik result” with Zanik's mark, answers are “⚡ Zanik answer”, and the
+source picker reads *Web · fastest / broad / private / independent* rather than a
+provider brand.
+
+Tabs are
 independent: each has its own engine view, history and scroll position, so
 switching, Back/Forward, Reload, Home, Find, Zoom, Print and downloads all
 behave like a desktop browser.

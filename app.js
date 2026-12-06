@@ -4,6 +4,12 @@
    ============================================================ */
 'use strict';
 
+/* --------------------------- Zanik brand ---------------------------
+   The product is Zanik. Whatever provider actually answers a query, the
+   interface never borrows its name or logo. */
+const ZANIK_MARK = 'assets/zanik-mark.svg';
+const ZANIK_GLYPH = '⚡';
+
 /* ----------------------------- utils ----------------------------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -95,12 +101,15 @@ const WALLS = {
   plain: 'linear-gradient(160deg,#0b0f1a,#0a0d16)'
 };
 const ACCENTS = ['#4f8cff', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#64748b'];
+/* Search sources. `name`/`icon` are internal only — the interface always
+   says "Zanik", because the user is browsing Zanik, not the provider.
+   `label` is the only thing ever shown, and it is deliberately neutral. */
 const ENGINES = {
-  google: { name: 'Google', icon: '🔍', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
-  bing: { name: 'Bing', icon: '🅱️', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
-  ddg: { name: 'DuckDuckGo', icon: '🦆', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
-  brave: { name: 'Brave', icon: '🦁', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
-  wiki: { name: 'Wikipedia', icon: '📚', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'https://en.wikipedia.org' }
+  google: { name: 'Google', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
+  bing: { name: 'Bing', label: 'Web · broad', icon: '🌐', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
+  ddg: { name: 'DuckDuckGo', label: 'Web · private', icon: '🌐', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
+  brave: { name: 'Brave', label: 'Web · independent', icon: '🌐', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
+  wiki: { name: 'Wikipedia', label: 'Encyclopaedia', icon: '🌐', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'https://en.wikipedia.org' }
 };
 
 function applyConfig() {
@@ -132,7 +141,7 @@ function applyConfig() {
     w.classList.toggle('hidden', !on);
   });
   $('#bookmarkBar')?.classList.toggle('hidden', !cfg.bookmarkBar);
-  const ep = $('#enginePill'); if (ep) ep.textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
+  const ep = $('#enginePill'); if (ep) ep.textContent = 'Search: ' + ZANIK_GLYPH + ' Zanik';
   store.set('cfg', cfg);
 }
 function saveCfg() { applyConfig(); }
@@ -364,12 +373,13 @@ function renderEngineQuick() {
   const box = $('#engineQuick'); if (!box) return;
   box.innerHTML = '';
   Object.entries(ENGINES).forEach(([k, e]) => {
-    const b = el('button', k === cfg.engine ? 'on' : '', e.name);
+    const b = el('button', k === cfg.engine ? 'on' : '', e.label);
+    b.title = 'Zanik search source (' + e.label + ')';   // internal name never shown
     b.onclick = async () => {
       cfg.engine = k; saveCfg(); renderEngineQuick();
       const q = $('#omnibox').value.trim() || store.get('lastSearch', '');
       if (q && !/^https?:/i.test(q)) searchWeb(q);
-      else toast('Search engine: ' + e.name + ' — type in the address bar');
+      else toast('Zanik search: ' + e.label);
     };
     box.appendChild(b);
   });
@@ -493,6 +503,7 @@ window.__zvp = function (s) {
   if (s.filtered) toast('🛡 Shield blocked ' + s.filtered + ' tracker' + (s.filtered > 1 ? 's' : ''));
   if (s.tabId !== activeTabId) { renderTabs(); return; }
   if (s.url) $('#omnibox').value = s.url;
+  syncStrip(tab);
   syncChromeFromTab(tab);
   if (tab.view === 'web') setActiveNav('web');
   renderTabs();
@@ -520,6 +531,8 @@ function engineNavigate(tab, url) {
   showNativeStage(true);
   if (Engine.available) { Engine.sync(tab); Engine.show?.(); }
   else webFallbackNavigate(url);
+  syncStrip(tab);
+  if (document.body.classList.contains('chrome-open')) setChromeOpen(false);
   renderTabs();
   if (!incognito) addHistory({ url, title: tab.title });
   try { localStorage.setItem('zanik.lastUrl', url); } catch { }
@@ -539,6 +552,7 @@ function webNavigate(tab, url, reuse) {
   const wt = $('#webTitle'); if (wt) wt.textContent = tab.title;
   const om = $('#omnibox'); if (om) om.value = url;
   showNativeStage(true);
+  syncStrip(tab);
   renderTabs(); syncChromeFromTab(tab);
   try {
     const w = window.open(url, '_blank', 'noopener');
@@ -569,6 +583,11 @@ function showNativeStage(show = true) {
   document.body.classList.toggle('native-web', on);
   document.body.classList.toggle('has-native-view', on);
   syncEngineGeometry();
+  // the app builds get their own branded page strip; the web build (which has
+  // the honest notice instead) hides it
+  const strip = $('#engineStrip');
+  if (strip) strip.classList.toggle('hidden', !(show && Engine.available));
+  if (strip && show && Engine.available) syncStrip(currentTab());
   const openBtn = $('#webOpen');
   if (openBtn) openBtn.classList.toggle('hidden', on);   // already a native page
   const notice = $('#webNotice');
@@ -578,6 +597,16 @@ function showNativeStage(show = true) {
     if (showNotice) renderWebNotice();
   }
   setActiveNav(on ? 'web' : (view || 'home'));
+}
+
+/* the slim branded strip in the app builds: always Zanik, never the provider */
+function syncStrip(tab) {
+  const strip = $('#engineStrip');
+  if (!strip) return;
+  const url = (tab && tab.url) || '';
+  const el1 = $('#esUrl'); if (el1) el1.textContent = url ? url.replace(/^https?:\/\//, '') : 'Search Zanik or type a website…';
+  const lock = $('#esLock'); if (lock) lock.textContent = !url ? ZANIK_GLYPH : (String(url).startsWith('https:') ? '🔒' : '⚠️');
+  const load = $('#esLoad'); if (load) load.classList.toggle('hidden', !(tab && tab.loading));
 }
 
 /* highlight the matching sidebar entry (a page, or the live web tab) */
@@ -593,7 +622,10 @@ function syncEngineGeometry() {
   const side = $('#sidebar');
   const zen = document.body.classList.contains('zen');
   const mobile = innerWidth <= 760;
-  const top = (chrome && !zen) ? Math.round(chrome.getBoundingClientRect().bottom) : 0;
+  // the page surface starts exactly where the chrome ends (the branded strip
+  // is the chrome's last row) — no gutters, no dead bands, nothing over the page
+  if (!zen) document.documentElement.style.setProperty('--strip-h', (Math.max(30, Math.min(36, Math.round(innerHeight * 0.043))) + 6) + 'px');
+  const top = (chrome && !zen) ? Math.max(0, Math.round(chrome.getBoundingClientRect().bottom)) : 0;
   const left = (mobile || zen || !side) ? 0 : Math.round(side.getBoundingClientRect().right);
   document.documentElement.style.setProperty('--stage-top', top + 'px');
   document.documentElement.style.setProperty('--stage-left', left + 'px');
@@ -817,11 +849,11 @@ async function searchWeb(q) {
   const e = ENGINES[cfg.engine] || ENGINES.google;
   go('search');
   $('#searchTitle').textContent = '“' + q + '”';
-  $('#searchMeta').textContent = 'Beast search · ' + e.name + ' · instant results';
+  $('#searchMeta').textContent = 'Zanik Search · every source at once';
   $('#searchResults').innerHTML = '<div class="muted">Searching the web…</div>';
   $('#aiAnswer').classList.add('hidden');
-  $('#searchGoogle').onclick = () => openUrl(e.url(q));
   $('#searchInput').dataset.q = q;
+  const s2i = $('#searchInput2'); if (s2i) s2i.value = q;
   searchActions(q);
   $('#omnibox').value = q;
   const tab = currentTab();
@@ -833,7 +865,7 @@ async function searchWeb(q) {
   const ai = $('#aiAnswer');
   instantAnswer(q).then(ans => {
     if (!ans) return;
-    ai.innerHTML = `<h4>✨ Instant answer</h4>${ans.html}`;
+    ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${ans.html}`;
     ai.classList.remove('hidden');
   });
 
@@ -851,24 +883,25 @@ async function searchWeb(q) {
     if (cached) return;
     $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>Live results unavailable</h3>
       <p>You look offline or the open API is blocked. Open the full search engine below — it always works.</p>
-      <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open ${e.name} ↗</button></div>`;
+      <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in Zanik ${ZANIK_GLYPH} ↗</button></div>`;
   }
 }
 function renderWiki(pages, fromCache) {
   const results = $('#searchResults'); results.innerHTML = '';
   pages.forEach(p => {
     const d = el('div', 'result');
-    d.innerHTML = `<div class="src"><span>📚 Wikipedia</span> · en.wikipedia.org ${fromCache ? '· <span style="color:var(--accent)">cached</span>' : ''}</div>
+    let host = 'source'; try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { }
+    d.innerHTML = `<div class="src"><span class="zbrand"><img src="${ZANIK_MARK}" alt="">Zanik result</span> · ${esc(host)} ${fromCache ? '· <span style="color:var(--accent)">saved</span>' : ''}</div>
       <div style="display:flex;gap:12px;align-items:flex-start">${p.thumb ? `<img src="${esc(p.thumb)}" loading="lazy" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex:none;border:1px solid var(--border)">` : ''}
       <div style="min-width:0"><a href="${esc(p.url || '#')}" target="_blank" rel="noopener">${esc(p.title)}</a>
       <p>${esc((p.extract || 'No preview available.').slice(0, 320))}</p></div></div>`;
     d.querySelector('a').onclick = ev => { ev.preventDefault(); openUrl(p.url, { title: p.title }); };
     results.appendChild(d);
   });
-  $('#searchMeta').textContent = `${pages.length} results · ${fromCache ? 'cached for offline' : 'live'} · open web`;
+  $('#searchMeta').textContent = `Zanik Search · ${pages.length} results · ${fromCache ? 'saved for offline' : 'live'}`;
   const ai = $('#aiAnswer');
   if (!ai.innerHTML && pages[0]?.extract) {
-    ai.innerHTML = `<h4>✨ Quick answer <span class="tag">Wikipedia</span></h4>${esc(pages[0].extract.slice(0, 700))}`;
+    ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${esc(pages[0].extract.slice(0, 700))}`;
     ai.classList.remove('hidden');
   }
 }
@@ -882,9 +915,9 @@ function searchActions(q) {
   const e = ENGINES[cfg.engine] || ENGINES.google;
   box.innerHTML = '';
   const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = fn; box.appendChild(b); };
-  mk('🔎 Search ' + e.name, 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
-  mk('▶️ Open YouTube', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
-  mk('🌐 Open in a new window', '', () => window.open(e.url(q), '_blank', 'noopener'));
+  mk('🔎 Search the web', 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
+  mk('▶️ YouTube results', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
+  mk('🌐 Images', '', () => window.open('https://www.bing.com/images/search?q=' + encodeURIComponent(q), '_blank', 'noopener'));
 }
 
 /* ========================== FILES ============================ */
@@ -1515,7 +1548,7 @@ function renderCustomize() {
   // engines
   const es = $('#engineSeg'); es.innerHTML = '';
   Object.entries(ENGINES).forEach(([k, e]) => {
-    const b = el('button', cfg.engine === k ? 'active' : '', e.icon + ' ' + e.name);
+    const b = el('button', cfg.engine === k ? 'active' : '', ZANIK_GLYPH + ' ' + e.label);
     b.onclick = () => { cfg.engine = k; saveCfg(); renderCustomize(); };
     es.appendChild(b);
   });
@@ -1779,10 +1812,10 @@ function init() {
     });
     if (E.onShortcut) E.onShortcut(({ action }) => {
       switch (action) {
-        case 'new-tab': createTab(); break;
+        case 'new-tab': setChromeOpen(true); createTab(); break;
         case 'close-tab': closeTab(activeTabId); break;
-        case 'focus-omnibox': { const o = $('#omnibox'); o.focus(); o.select(); break; }
-        case 'find': toggleFind(); break;
+        case 'focus-omnibox': setChromeOpen(true); { const o = $('#omnibox'); o.focus(); o.select(); } break;
+        case 'find': openChrome(); toggleFind(); break;
         case 'reload': reload(); break;
         case 'print': Engine.print(); break;
         case 'zoom-in': Engine.zoom(1); break;
@@ -1915,10 +1948,24 @@ function init() {
 
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
+  // branded strip → toolbar; outside tap → back to the full page
+  $('#engineStrip')?.addEventListener('click', e => { e.stopPropagation(); setChromeOpen(!document.body.classList.contains('chrome-open')); });
+  document.addEventListener('pointerdown', e => {
+    if (!document.body.classList.contains('chrome-open')) return;
+    if (e.target.closest('#engineStrip, #chrome')) return;
+    setChromeOpen(false);
+  }, true);
+  // the results page has its own bar: search again without going home
+  const s2 = $('#searchForm2');
+  if (s2) s2.onsubmit = e => {
+    e.preventDefault();
+    const q = ($('#searchInput2')?.value || '').trim();
+    if (!q) return;
+    if (looksLikeUrl(q)) openUrl(q); else searchWeb(q);
+  };
   $('#homeCalcBtn').onclick = () => go('calc');
   $('#homeYtBtn') && ($('#homeYtBtn').onclick = () => go('yt'));
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
-  $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webOpen').onclick = () => {
     const u = currentTab()?.url;
     if (!u) { toast('Nothing open yet'); return; }
@@ -2085,6 +2132,7 @@ function init() {
     }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); }
     else if (e.key === 'Escape') {
+      if (document.body.classList.contains('chrome-open')) setChromeOpen(false);
       if (document.body.classList.contains('zen')) { document.body.classList.remove('zen'); }
       $$('.modal').forEach(m => m.classList.add('hidden'));
       $('#menuPop').classList.add('hidden');
@@ -2099,7 +2147,7 @@ function init() {
   if (typeof matchMedia === 'function') { const mq = matchMedia('(prefers-color-scheme: light)'); mq.addEventListener?.('change', () => { if (cfg.mode === 'auto') applyConfig(); }); }
 
   // online/offline
-  const onOff = () => { const p = $('#enginePill'); if (p) p.textContent = navigator.onLine ? 'Engine: ' + ENGINES[cfg.engine].name : '⚡ Offline mode'; };
+  const onOff = () => { const p = $('#enginePill'); if (p) p.textContent = navigator.onLine ? 'Search: ' + ZANIK_GLYPH + ' Zanik' : '⚡ Offline mode'; };
   addEventListener('online', onOff); addEventListener('offline', onOff);
 
 
@@ -2123,7 +2171,7 @@ function showSuggest(v) {
   };
   const isUrl = /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v) && !v.includes(' ');
   if (isUrl) add(v, v, 'url', 'open site');
-  if (v) add('Search ' + ENGINES[cfg.engine].name + ' for “' + v + '”', v, 'search', 'Enter');
+  if (v) add('Search Zanik for “' + v + '”', v, 'search', 'Enter');
   else add('Search the web', '', 'search', '');
   history.slice(0, 4).forEach(h => { if (v && h.title.toLowerCase().includes(v.toLowerCase())) add(h.title, h.url, 'url', 'history'); });
   bookmarks.slice(0, 3).forEach(b => { if (!v || b.title.toLowerCase().includes(v.toLowerCase())) add(b.title, b.url, 'url', 'saved'); });
@@ -2160,6 +2208,27 @@ async function toggleFull() {
   } catch { toast('Full screen not allowed here'); }
 }
 document.addEventListener('fullscreenchange', () => { $('#fullBtn')?.classList.toggle('on', !!document.fullscreenElement); });
+
+/* ============ on-demand toolbar (app builds) ============
+   The native page takes the whole window; the toolbar slides in when the user
+   taps the branded strip or presses Ctrl/⌘+L. Geometry is re-measured each
+   time, so the page always gets every pixel back. */
+function setChromeOpen(open) {
+  const want = !!open && Engine.available;
+  if (document.body.classList.contains('chrome-open') === want) {
+    if (want) { const o = $('#omnibox'); if (o) { o.focus(); o.select(); } }
+    return;
+  }
+  document.body.classList.toggle('chrome-open', want);
+  _lastGeom = '';
+  syncEngineGeometry();
+  if (want) setTimeout(() => { const o = $('#omnibox'); o.focus(); o.select(); }, 70);
+}
+function toggleChrome() { setChromeOpen(!document.body.classList.contains('chrome-open')); }
+function openChrome() { if (Engine.available) setChromeOpen(true); }
+
+/* the strip itself is the handle; the keyboard can't reach it otherwise */
+window.__zChrome = { setChromeOpen, toggleChrome, openChrome };
 
 /* PWA install */
 let deferredPrompt = null;

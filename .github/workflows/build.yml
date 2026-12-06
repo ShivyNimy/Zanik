@@ -12,6 +12,7 @@ on:
       - "index.html"
       - "style.css"
       - "sw.js"
+      - "assets/**"
 
 permissions:
   contents: write
@@ -50,7 +51,9 @@ jobs:
       - name: Copy the browser into the APK assets
         run: |
           mkdir -p android/app/src/main/assets
+          mkdir -p android/app/src/main/assets/assets
           cp index.html app.js style.css sw.js manifest.json icon-192.png icon-512.png android/app/src/main/assets/
+          cp assets/zanik-mark.svg android/app/src/main/assets/assets/
           # inject the native engine bridge into the Android shell page only
           python3 - <<'PYEOF'
           p = 'android/app/src/main/assets/index.html'
@@ -120,6 +123,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path desktop/web | Out-Null
           Copy-Item index.html,app.js,style.css,sw.js,manifest.json,icon.svg,icon-192.png,icon-512.png -Destination desktop/web
+          New-Item -ItemType Directory -Force -Path desktop/web/assets | Out-Null
+          Copy-Item assets/zanik-mark.svg desktop/web/assets/
           Copy-Item icon-512.png desktop/icon.png
 
       - name: Install toolchain
@@ -169,8 +174,9 @@ jobs:
 
       - name: Bundle the browser
         run: |
-          mkdir -p desktop/web
+          mkdir -p desktop/web/assets
           cp index.html app.js style.css sw.js manifest.json icon.svg icon-192.png icon-512.png desktop/web/
+          cp assets/zanik-mark.svg desktop/web/assets/
           cp icon-512.png desktop/icon.png
 
       - name: Install toolchain

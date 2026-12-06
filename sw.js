@@ -1,6 +1,6 @@
 /* Zanik service worker — app shell cache, offline-first */
-const CACHE = 'zanik-v4';   // bumped: fresh UI must never be shadowed by an old shell
-const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'zanik-v5';   // bumped: branded UI + bigger page surface
+const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './assets/zanik-mark.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
