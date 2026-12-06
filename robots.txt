@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zanik.vercel.app/sitemap.xml

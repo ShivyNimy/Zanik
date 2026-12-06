@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="description" content="Zanik — the beast browser. Light, fast, fully customizable. Files, accounts, search & everything in one place.">
+<title>Zanik — Beast Browser</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%E2%9A%A1</text></svg>">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- TOP CHROME -->
+  <header id="chrome">
+    <div class="chrome-top">
+      <div class="brand" title="Zanik Browser">
+        <div class="logo">⚡</div>
+        <div class="brand-text"><b>ZANIK</b><span>BEAST BROWSER</span></div>
+      </div>
+      <div id="tabs" role="tablist"></div>
+      <button class="icon-btn" id="newTabBtn" title="New Tab (Ctrl+T)">＋</button>
+      <div class="chrome-actions">
+        <button class="icon-btn" id="splitBtn" title="Split view">◧</button>
+        <button class="icon-btn" id="zenBtn" title="Zen mode">◎</button>
+        <div class="profile-chip" id="profileChip" title="Accounts">
+          <div class="avatar" id="chromeAvatar">G</div>
+          <div class="profile-meta"><b id="chromeName">Guest</b><span id="chromeSub">Tap to add account</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="chrome-nav">
+      <button class="icon-btn" id="backBtn" title="Back">←</button>
+      <button class="icon-btn" id="fwdBtn" title="Forward">→</button>
+      <button class="icon-btn" id="reloadBtn" title="Reload">↻</button>
+      <button class="icon-btn" id="homeBtn" title="Home">⌂</button>
+      <div class="omnibox-wrap">
+        <span class="lock" id="lockIcon">🔒</span>
+        <input id="omnibox" placeholder="Search Google or type a URL — try “weather in Delhi”" autocomplete="off" spellcheck="false">
+        <div id="suggest" class="suggest hidden"></div>
+        <button class="icon-btn small" id="bookmarkBtn" title="Bookmark this page">☆</button>
+        <button class="icon-btn small" id="shareBtn" title="Share">↗</button>
+      </div>
+      <button class="icon-btn" id="extBtn" title="Extensions">🧩</button>
+      <button class="icon-btn" id="dlBtn" title="Downloads">⬇<span class="badge hidden" id="dlBadge">0</span></button>
+      <button class="icon-btn" id="menuBtn" title="Menu">⋮</button>
+    </div>
+    <div id="bookmarkBar" class="bookmark-bar hidden"></div>
+  </header>
+
+  <div class="shell">
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <nav class="side-nav">
+        <button data-page="home" class="active"><span>⌂</span><label>Home</label></button>
+        <button data-page="files"><span>📁</span><label>Files</label><em id="fileCount">0</em></button>
+        <button data-page="accounts"><span>👤</span><label>Accounts</label></button>
+        <button data-page="history"><span>🕘</span><label>History</label></button>
+        <button data-page="bookmarks"><span>🔖</span><label>Saved</label></button>
+        <button data-page="downloads"><span>⬇</span><label>Downloads</label></button>
+        <button data-page="extensions"><span>🧩</span><label>Extensions</label></button>
+        <button data-page="explore"><span>🌍</span><label>Explore</label></button>
+        <button data-page="customize"><span>🎨</span><label>Customize</label></button>
+        <button data-page="settings"><span>⚙️</span><label>Settings</label></button>
+        <button id="getAppsBtn"><span>⬇️</span><label>Get Apps</label></button>
+      </nav>
+      <div class="side-card" id="storageCard">
+        <b>Storage</b>
+        <div class="meter"><i id="storageFill" style="width:12%"></i></div>
+        <span id="storageText">12 MB of 5 GB</span>
+        <button class="btn tiny" data-goto="files">Manage files →</button>
+      </div>
+      <div class="side-card accent-card">
+        <b>⚡ Beast Mode</b>
+        <p>Ultra-light. No trackers. Works on any device.</p>
+        <label class="switch"><input type="checkbox" id="beastToggle" checked><span></span> Turbo speed</label>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main id="main">
+      <!-- HOME / NEWTAB -->
+      <section id="page-home" class="page active">
+        <div class="hero">
+          <div class="hero-top">
+            <span class="pill" id="datePill">—</span>
+            <span class="pill ghost" id="enginePill">Engine: Google</span>
+          </div>
+          <h1 class="logo-big">Zanik<span>.</span></h1>
+          <p class="tagline">Search everything. Store everything. Customize everything.</p>
+          <form class="search-box" id="searchForm">
+            <span>🔍</span>
+            <input id="searchInput" placeholder="Search the web, files, accounts…" autocomplete="off">
+            <button type="submit" class="btn primary">Search</button>
+            <button type="button" class="btn ghost" id="aiBtn">✨ Ask AI</button>
+          </form>
+          <div class="quick-chips" id="quickChips"></div>
+          <div class="shortcuts" id="shortcuts"></div>
+        </div>
+
+        <div class="widgets" id="widgets">
+          <div class="widget" data-widget="weather">
+            <div class="w-head"><b>🌤️ Weather</b><span id="wCity">New Delhi</span></div>
+            <div class="w-big" id="wTemp">28°</div>
+            <p id="wDesc">Sunny &amp; clear</p>
+            <div class="w-row"><span>💧 42%</span><span>💨 12 km/h</span><span>☀️ UV 6</span></div>
+          </div>
+          <div class="widget" data-widget="clock">
+            <div class="w-head"><b>🕐 Clock</b><span>Local</span></div>
+            <div class="w-big" id="clockBig">--:--</div>
+            <p id="clockSub">—</p>
+            <button class="btn tiny" id="focusBtn">🍅 Start 25m focus</button>
+          </div>
+          <div class="widget" data-widget="news">
+            <div class="w-head"><b>📰 Top News</b><span>Live</span></div>
+            <ul class="mini-list" id="newsList"></ul>
+          </div>
+          <div class="widget" data-widget="stocks">
+            <div class="w-head"><b>📈 Markets</b><span>Today</span></div>
+            <ul class="mini-list" id="stockList"></ul>
+          </div>
+          <div class="widget" data-widget="todo">
+            <div class="w-head"><b>✅ To Do</b><button class="link" id="addTodoBtn">+ Add</button></div>
+            <ul class="mini-list" id="todoList"></ul>
+            <form id="todoForm" class="hidden"><input id="todoInput" placeholder="New task…"><button class="btn tiny primary">Add</button></form>
+          </div>
+          <div class="widget" data-widget="notes">
+            <div class="w-head"><b>📝 Quick Note</b><span>Autosaved</span></div>
+            <textarea id="quickNote" placeholder="Type a note… it saves instantly"></textarea>
+          </div>
+          <div class="widget wide" data-widget="services">
+            <div class="w-head"><b>🌐 All Google Services</b><span>One tap</span></div>
+            <div class="services" id="services"></div>
+          </div>
+          <div class="widget wide" data-widget="trending">
+            <div class="w-head"><b>🔥 Trending Searches</b><span>India &amp; World</span></div>
+            <div class="chips" id="trending"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILES -->
+      <section id="page-files" class="page">
+        <div class="page-head">
+          <div><h2>📁 My Files</h2><p>Every file for your browser — upload, organise, preview &amp; download. Stored on this device.</p></div>
+          <div class="head-actions">
+            <label class="btn primary file-label">⬆ Upload files<input type="file" id="fileInput" multiple hidden></label>
+            <button class="btn" id="newFolderBtn">＋ New folder</button>
+            <button class="btn" id="pickFolderBtn">📂 Open device folder</button>
+          </div>
+        </div>
+        <div class="file-toolbar">
+          <div class="search-mini"><span>🔍</span><input id="fileSearch" placeholder="Search files…"></div>
+          <select id="fileSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="size">Largest first</option></select>
+          <div class="view-toggle"><button id="gridViewBtn" class="active">▦ Grid</button><button id="listViewBtn">☰ List</button></div>
+        </div>
+        <div id="crumbs" class="crumbs"></div>
+        <div id="fileGrid" class="file-grid"></div>
+        <div id="fileEmpty" class="empty hidden"><div class="empty-icon">📭</div><h3>No files yet</h3><p>Upload anything — photos, PDFs, docs, music, videos. Zanik keeps it safe &amp; searchable.</p><label class="btn primary file-label">Upload your first file<input type="file" id="fileInput2" multiple hidden></label></div>
+        <div class="file-stats" id="fileStats"></div>
+      </section>
+
+      <!-- ACCOUNTS -->
+      <section id="page-accounts" class="page">
+        <div class="page-head">
+          <div><h2>👤 Accounts</h2><p>Add <b>Google, Microsoft, Apple, GitHub</b> &amp; any account. Switch profiles, sync bookmarks &amp; files.</p></div>
+          <button class="btn primary" id="addAccountBtn">＋ Add account</button>
+        </div>
+        <div class="providers" id="providers"></div>
+        <h3 class="subhead">Connected accounts</h3>
+        <div id="accountList" class="account-list"></div>
+        <div id="accountEmpty" class="empty"><div class="empty-icon">👤</div><h3>You're browsing as Guest</h3><p>Add an account to sync across devices. Demo login — no password leaves your device.</p></div>
+
+        <div id="accountModal" class="modal hidden">
+          <div class="modal-card">
+            <button class="modal-x" data-close>✕</button>
+            <div class="modal-logo" id="modalLogo">G</div>
+            <h3 id="modalTitle">Sign in with Google</h3>
+            <p class="muted">Demo sign-in. Enter any name &amp; email to create a local profile.</p>
+            <form id="accountForm">
+              <label>Display name<input id="accName" required placeholder="e.g. Aarav Sharma"></label>
+              <label>Email<input id="accEmail" type="email" required placeholder="you@example.com"></label>
+              <label>Password (demo only)<input id="accPass" type="password" placeholder="••••••••"></label>
+              <button class="btn primary full" type="submit">Continue →</button>
+            </form>
+            <p class="tiny-note">🔒 Stored only in this browser (localStorage). Connect real OAuth in production via your provider's SDK.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="page-history" class="page">
+        <div class="page-head"><div><h2>🕘 History</h2><p>Everything you visited, searchable.</p></div><button class="btn danger" id="clearHistory">Clear history</button></div>
+        <div class="search-mini wide"><span>🔍</span><input id="historySearch" placeholder="Search history…"></div>
+        <div id="historyList" class="rows"></div>
+      </section>
+
+      <!-- BOOKMARKS -->
+      <section id="page-bookmarks" class="page">
+        <div class="page-head"><div><h2>🔖 Saved / Bookmarks</h2><p>Star any page with ☆ in the address bar.</p></div></div>
+        <div id="bookmarkList" class="rows"></div>
+      </section>
+
+      <!-- DOWNLOADS -->
+      <section id="page-downloads" class="page">
+        <div class="page-head"><div><h2>⬇ Downloads</h2><p>Files you saved from the web &amp; your uploads.</p></div><button class="btn danger" id="clearDownloads">Clear list</button></div>
+        <div id="downloadList" class="rows"></div>
+      </section>
+
+      <!-- EXTENSIONS -->
+      <section id="page-extensions" class="page">
+        <div class="page-head"><div><h2>🧩 Extensions</h2><p>Lightweight add-ons. Toggle them on/off instantly.</p></div></div>
+        <div id="extList" class="ext-grid"></div>
+      </section>
+
+      <!-- EXPLORE -->
+      <section id="page-explore" class="page">
+        <div class="page-head">
+          <div><h2>🌍 Explore the web</h2><p>Every major site &amp; app on earth — one tap away. Tabs open inside Zanik.</p></div>
+          <div class="search-mini"><span>🔍</span><input id="exploreSearch" placeholder="Find a site or app…"></div>
+        </div>
+        <div id="exploreCats" class="chips" style="margin-bottom:14px"></div>
+        <div id="exploreGrid" class="explore-grid"></div>
+      </section>
+
+      <!-- CUSTOMIZE -->
+      <section id="page-customize" class="page">
+        <div class="page-head"><div><h2>🎨 Customize Everything</h2><p>Theme, wallpaper, fonts, layout — make Zanik yours. Saved instantly.</p></div>
+        <div class="head-actions"><button class="btn" id="installBtn">📲 Install app</button><button class="btn" id="exportCfg">⬇ Export config</button><label class="btn">⬆ Import<input type="file" id="importCfg" accept=".json" hidden></label><button class="btn danger" id="resetCfg">Reset all</button></div></div>
+
+        <div class="custom-grid">
+          <div class="panel">
+            <h3>🎭 Theme presets</h3>
+            <div class="theme-grid" id="themeGrid"></div>
+            <h3>🎨 Accent colour</h3>
+            <div class="swatches" id="accentSwatches"></div>
+            <h3>🖼 Wallpaper</h3>
+            <div class="wall-grid" id="wallGrid"></div>
+            <label class="btn full">Upload wallpaper<input type="file" id="wallUpload" accept="image/*" hidden></label>
+            <h3>🔤 Font size</h3>
+            <input type="range" id="fontRange" min="13" max="20" value="16"><span id="fontVal">16px</span>
+          </div>
+          <div class="panel">
+            <h3>🧩 Layout &amp; widgets</h3>
+            <div id="widgetToggles"></div>
+            <h3>🔍 Search engine</h3>
+            <div class="seg" id="engineSeg"></div>
+            <h3>🌙 Appearance</h3>
+            <div class="seg" id="modeSeg"><button data-mode="dark">🌙 Dark</button><button data-mode="light">☀️ Light</button><button data-mode="auto">◐ Auto</button></div>
+            <h3>⌨️ Density</h3>
+            <div class="seg" id="densitySeg"><button data-d="comfortable">Comfortable</button><button data-d="compact">Compact</button></div>
+          </div>
+          <div class="panel">
+            <h3>✏️ Custom CSS</h3>
+            <p class="muted">Advanced — paste CSS to restyle Zanik. Applied live.</p>
+            <textarea id="customCss" rows="8" placeholder="/* e.g. .logo-big{color:#ff5a5a} */"></textarea>
+            <button class="btn primary full" id="applyCss">Apply CSS</button>
+            <h3>🏷 Your name on home</h3>
+            <input id="customName" placeholder="e.g. Good evening, Aarav">
+            <h3>🔗 Custom shortcuts</h3>
+            <form id="shortcutForm"><input id="scTitle" placeholder="Title (e.g. ChatGPT)"><input id="scUrl" placeholder="URL (e.g. chatgpt.com)"><button class="btn primary full">Add shortcut</button></form>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="page-settings" class="page">
+        <div class="page-head"><div><h2>⚙️ Settings</h2><p>Privacy, performance &amp; data — you control everything.</p></div></div>
+        <div class="custom-grid">
+          <div class="panel">
+            <h3>🔒 Privacy</h3>
+            <label class="row-check"><input type="checkbox" id="setTracker" checked> Block trackers (beast shield)</label>
+            <label class="row-check"><input type="checkbox" id="setHistory" checked> Save history</label>
+            <label class="row-check"><input type="checkbox" id="setSync" checked> Sync across devices</label>
+            <label class="row-check"><input type="checkbox" id="setCookies"> Allow third-party cookies</label>
+            <h3>⚡ Performance</h3>
+            <label class="row-check"><input type="checkbox" id="setSaver"> Data saver (block images)</label>
+            <label class="row-check"><input type="checkbox" id="setAnim" checked> Smooth animations</label>
+            <label class="row-check"><input type="checkbox" id="setPreload" checked> Preload top sites</label>
+          </div>
+          <div class="panel">
+            <h3>🌐 Language &amp; region</h3>
+            <select id="setLang"><option>English (India)</option><option>English (US)</option><option>हिन्दी</option><option>Español</option><option>Français</option></select>
+            <h3>🔔 Notifications</h3>
+            <label class="row-check"><input type="checkbox" id="setNotif" checked> Download complete</label>
+            <label class="row-check"><input type="checkbox" id="setRemind"> Daily reminder</label>
+            <h3>💾 Data</h3>
+            <button class="btn full" id="clearAllData">🗑 Clear all Zanik data</button>
+            <p class="muted tiny-note">Storage used: <b id="dataSize">—</b></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- WEB VIEW (iframe) -->
+      <section id="page-web" class="page">
+        <div class="web-bar">
+          <span id="webTitle">Page</span>
+          <span class="spacer"></span>
+          <span id="engineQuick" class="engine-quick"></span>
+          <button class="btn tiny" id="webOpen">Open in new tab ↗</button>
+          <button class="btn tiny" id="webClose">✕ Close</button>
+        </div>
+        <div class="frame-wrap"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="web page"></iframe>
+        <div id="frameFallback" class="frame-fallback hidden"><div class="empty-icon">🛡️</div><h3>This site blocks embedding</h3><p>Many sites (Google, YouTube, etc.) don't allow iframes. Open it directly — Zanik still tracks it in history.</p><button class="btn primary" id="fallbackOpen">Open site ↗</button></div></div>
+      </section>
+
+      <!-- SEARCH RESULTS -->
+      <section id="page-search" class="page">
+        <div class="page-head"><div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div><button class="btn" id="searchGoogle">Open in Google ↗</button></div>
+        <div id="aiAnswer" class="ai-answer hidden"></div>
+        <div id="searchResults" class="results"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MENU POPOVER -->
+  <div id="menuPop" class="popover hidden">
+    <button data-goto="files">📁 Files</button>
+    <button data-goto="accounts">👤 Accounts</button>
+    <button data-goto="history">🕘 History</button>
+    <button data-goto="bookmarks">🔖 Bookmarks</button>
+    <button data-goto="downloads">⬇ Downloads</button>
+    <button data-goto="extensions">🧩 Extensions</button>
+    <button data-goto="customize">🎨 Customize</button>
+    <button data-goto="settings">⚙️ Settings</button>
+    <hr>
+    <button id="menuBookmarkBar">🔖 Toggle bookmarks bar</button>
+    <button id="menuIncognito">🕶 Incognito tab</button>
+    <button id="menuInstall">📲 Install Zanik (PWA)</button>
+    <button id="menuApps">⬇️ Download Zanik apps (.apk / .exe)</button>
+    <button id="menuShortcuts">⌨️ Keyboard shortcuts</button>
+    <button id="menuAbout">ℹ️ About Zanik</button>
+  </div>
+
+  <div id="profilePop" class="popover hidden"></div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="previewModal" class="modal hidden"><div class="modal-card wide"><button class="modal-x" data-close>✕</button><div id="previewBody"></div></div></div>
+  <div id="shortcutsModal" class="modal hidden"><div class="modal-card wide"><button class="modal-x" data-close>✕</button>
+    <h3>⌨️ Keyboard shortcuts</h3><p class="muted">Work at beast speed.</p>
+    <div class="kbd-grid">
+      <div><kbd>Ctrl</kbd>+<kbd>T</kbd><span>New tab</span></div>
+      <div><kbd>Ctrl</kbd>+<kbd>W</kbd><span>Close tab</span></div>
+      <div><kbd>Ctrl</kbd>+<kbd>L</kbd><span>Address bar</span></div>
+      <div><kbd>Ctrl</kbd>+<kbd>K</kbd><span>Search</span></div>
+      <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd><span>Incognito tab</span></div>
+      <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd><span>Bookmarks bar</span></div>
+      <div><kbd>Alt</kbd>+<kbd>←</kbd><span>Back</span></div>
+      <div><kbd>Alt</kbd>+<kbd>→</kbd><span>Forward</span></div>
+      <div><kbd>Esc</kbd><span>Close / exit zen</span></div>
+      <div><kbd>?</kbd><span>This help</span></div>
+    </div></div></div>
+
+  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>⚡ Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Google/Microsoft) via provider SDKs for production sync.</p></div></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

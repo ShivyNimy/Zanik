@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Download Zanik — Browser files, APK, EXE</title>
+<link rel="icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#080b13;--panel:rgba(255,255,255,.05);--panel2:rgba(255,255,255,.08);
+    --border:rgba(255,255,255,.1);--text:#e9eefb;--muted:#93a4c0;
+    --a:#4f8cff;--b:#8b5cf6;--ok:#22c55e;--warn:#f59e0b;
+    --radius:18px;--shadow:0 24px 60px -24px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 15% -10%,rgba(79,140,255,.26),transparent 60%),
+      radial-gradient(900px 520px at 105% 0%,rgba(139,92,246,.24),transparent 55%),
+      radial-gradient(900px 700px at 50% 120%,rgba(16,185,129,.15),transparent 60%),
+      var(--bg);
+    color:var(--text);min-height:100vh;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1160px;margin:0 auto;padding:26px 20px 80px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:34px;flex-wrap:wrap}
+  .logo{
+    width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(140deg,var(--a),var(--b));box-shadow:0 10px 30px -10px var(--a);
+  }
+  .brand b{font-size:20px;letter-spacing:.14em;display:block;line-height:1}
+  .brand span{font-size:10px;letter-spacing:.24em;color:var(--muted)}
+  .nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .nav a{
+    font-size:13px;text-decoration:none;color:var(--muted);padding:8px 14px;border-radius:99px;
+    border:1px solid var(--border);background:var(--panel);transition:.15s
+  }
+  .nav a:hover{color:var(--text);border-color:var(--a)}
+  .nav a.primary{background:linear-gradient(120deg,var(--a),var(--b));color:#fff;border:0;font-weight:600}
+  h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.03em;line-height:1.08;margin-bottom:12px}
+  h1 em{font-style:normal;background:linear-gradient(110deg,#7ab0ff,#c4a3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);max-width:660px;font-size:15px}
+  .hero-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .hero-badges span{
+    font-size:11.5px;padding:6px 12px;border-radius:99px;background:var(--panel);
+    border:1px solid var(--border);color:var(--muted)
+  }
+  h2.section{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:44px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;
+    transition:.18s;backdrop-filter:blur(10px)
+  }
+  .card:hover{border-color:rgba(79,140,255,.45);transform:translateY(-3px);box-shadow:var(--shadow)}
+  .card .ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:var(--panel2)}
+  .card h3{font-size:17px;letter-spacing:-.01em}
+  .card p{font-size:12.5px;color:var(--muted);flex:1}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+  .meta span{background:var(--panel2);padding:3px 8px;border-radius:99px}
+  .meta .ok{color:var(--ok)}
+  .meta .warn{color:var(--warn)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:11px 16px;border-radius:11px;font-size:13px;font-weight:600;text-decoration:none;
+    border:1px solid var(--border);background:var(--panel2);transition:.15s;cursor:pointer;color:var(--text)
+  }
+  .btn:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.25)}
+  .btn.primary{background:linear-gradient(120deg,var(--a),var(--b));border:0;color:#fff;box-shadow:0 12px 28px -14px var(--a)}
+  .btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:7px 12px;font-size:11.5px;border-radius:9px;font-weight:500}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .detected{
+    margin-top:26px;background:linear-gradient(120deg,rgba(79,140,255,.16),rgba(139,92,246,.12));
+    border:1px solid rgba(79,140,255,.35);border-radius:var(--radius);padding:18px 20px;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap
+  }
+  .detected b{font-size:14px}
+  .detected p{font-size:12px;color:var(--muted);flex:1;min-width:200px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--border)}
+  th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  td code{background:var(--panel2);padding:2px 7px;border-radius:6px;font-size:11.5px}
+  .tablecard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;counter-reset:none}
+  .step{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .step b{display:block;font-size:13px;margin-bottom:5px}
+  .step span{font-size:12px;color:var(--muted)}
+  .step .n{
+    width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+    background:linear-gradient(140deg,var(--a),var(--b));color:#fff;margin-bottom:9px
+  }
+  .note{
+    font-size:12px;color:var(--muted);border-left:3px solid var(--warn);padding:10px 14px;
+    background:rgba(245,158,11,.07);border-radius:0 10px 10px 0;margin-top:14px
+  }
+  .status{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+  .filelist{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .filelist li{display:flex;align-items:center;gap:9px;font-size:12px;padding:8px 10px;border-radius:9px;background:var(--panel)}
+  .filelist li b{font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .filelist li small{color:var(--muted);font-size:10.5px}
+  @media(max-width:640px){
+    .wrap{padding:18px 14px 60px}
+    .card{padding:18px}
+    h1{font-size:30px}
+    .nav a{padding:7px 11px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⚡</div>
+    <div class="brand"><b>ZANIK</b><span>BEAST BROWSER</span></div>
+    <nav class="nav">
+      <a href="index.html">Open browser</a>
+      <a href="#downloads" class="primary">⬇ Downloads</a>
+      <a href="https://github.com/ShivyNimy/Zanik" target="_blank" rel="noopener">Source ↗</a>
+    </nav>
+  </header>
+
+  <h1>Download Zanik.<br><em>Run it on anything.</em></h1>
+  <p class="sub">The complete browser in one folder: a single file that runs on any system, a native <b>.exe</b> for Windows, an <b>.apk</b> for Android, and lightweight packages for Linux and macOS.</p>
+  <div class="hero-badges">
+    <span>⚡ Zero dependencies</span>
+    <span>📦 One HTML file, 3 assemblies</span>
+    <span>🖥 Windows · Linux · macOS</span>
+    <span>🤖 Android 6+</span>
+    <span>🔌 Works offline</span>
+  </div>
+
+  <div class="detected" id="detected">
+    <div class="ico" style="width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--panel2)">💻</div>
+    <div style="flex:1;min-width:200px">
+      <b id="detTitle">Detecting your device…</b>
+      <p id="detSub">We'll point you to the right build automatically.</p>
+    </div>
+    <a id="detBtn" class="btn primary" href="index.html">Open browser</a>
+  </div>
+
+  <h2 class="section" id="downloads">Native downloads</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="ico">🤖</div>
+      <h3>Android — APK</h3>
+      <p>Installable Android app. Full-screen browser with file picker, downloads, back button, rotation &amp; edge-to-edge dark theme.</p>
+      <div class="meta">
+        <span id="apkSize">checking…</span><span>Android 6.0+</span><span>arm64 · x86_64</span>
+      </div>
+      <div class="row">
+        <a class="btn primary" id="apkBtn" href="downloads/android/Zanik-1.0.0-android.apk" download>⬇ Download .apk</a>
+        <a class="btn ghost small" href="#android">Install help</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ico">🪟</div>
+      <h3>Windows — EXE</h3>
+      <p>Portable .exe — double-click and browse, no installation. Includes the browser bundled for offline use and a real installer option.</p>
+      <div class="meta">
+        <span id="exeSize">checking…</span><span>Windows 10 / 11</span><span class="ok">x64</span>
+      </div>
+      <div class="row">
+        <a class="btn primary" id="exeBtn" href="downloads/desktop/Zanik-Portable-1.0.0.exe" download>⬇ Download .exe</a>
+        <a class="btn ghost small" href="#windows">Install help</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ico">🐧</div>
+      <h3>Linux — AppImage</h3>
+      <p>Single-file AppImage for any Linux distro. Make it executable and run — no packages, no root, no dependencies.</p>
+      <div class="meta"><span id="linuxSize">AppImage</span><span class="ok">x86_64</span><span>Any distro</span></div>
+      <div class="row">
+        <a class="btn" id="linuxBtn" href="downloads/desktop/Zanik-1.0.0-linux-x86_64.AppImage" download>⬇ Download .AppImage</a>
+        <a class="btn ghost small" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Build status ↗</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ico">🍎</div>
+      <h3>macOS — App</h3>
+      <p>macOS package for Apple Silicon and Intel. Built from the same desktop shell.</p>
+      <div class="meta"><span>arm64 · x64</span><span>macOS 11+</span></div>
+      <div class="row">
+        <a class="btn" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Build on GitHub ↗</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ico">📄</div>
+      <h3>One file — runs anywhere</h3>
+      <p>A single self-contained HTML file with the whole browser inlined. Copy it to a USB stick, open it in any browser — no install, no internet needed.</p>
+      <div class="meta"><span id="singleSize">~180 KB</span><span class="ok">Any device</span><span>Offline</span></div>
+      <div class="row">
+        <a class="btn primary" href="Zanik.html" download>⬇ Download Zanik.html</a>
+        <a class="btn ghost small" href="Zanik.html" target="_blank">Preview</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ico">🌐</div>
+      <h3>Web install (PWA)</h3>
+      <p>No download needed. Open Zanik in any browser and choose “Install app” / “Add to Home Screen” — it runs offline like a native app.</p>
+      <div class="meta"><span class="ok">All devices</span><span>Offline ready</span><span>Auto-updates</span></div>
+      <div class="row">
+        <a class="btn primary" href="index.html">🚀 Open Zanik</a>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section">Everything in the folder</h2>
+  <div class="tablecard" style="padding:6px 4px">
+    <table>
+      <thead><tr><th>File</th><th>Platform</th><th>What it is</th><th>Size</th></tr></thead>
+      <tbody id="fileTable">
+        <tr><td><code>Zanik.html</code></td><td>Any</td><td>Complete browser, single file</td><td>—</td></tr>
+        <tr><td><code>index.html</code> + <code>app.js</code> + <code>style.css</code></td><td>Any</td><td>Source web app (deployed on Vercel)</td><td>—</td></tr>
+        <tr><td><code>downloads/android/*.apk</code></td><td>Android</td><td>Native installable app</td><td id="tApk">—</td></tr>
+        <tr><td><code>downloads/desktop/*.exe</code></td><td>Windows</td><td>Portable + installer</td><td id="tExe">—</td></tr>
+        <tr><td><code>downloads/desktop/*.AppImage</code></td><td>Linux</td><td>Single-file app</td><td>—</td></tr>
+        <tr><td><code>android/</code></td><td>—</td><td>Android source (Gradle)</td><td>—</td></tr>
+        <tr><td><code>desktop/</code></td><td>—</td><td>Desktop source (Electron)</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section" id="android">Install on Android</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><b>Download the .apk</b><span>Tap the Android button above on your phone.</span></div>
+    <div class="step"><div class="n">2</div><b>Allow install</b><span>When Chrome asks, tap “Settings → Allow from this source”.</span></div>
+    <div class="step"><div class="n">3</div><b>Install &amp; open</b><span>Tap “Install”, then launch Zanik from your home screen.</span></div>
+    <div class="step"><div class="n">4</div><b>Make it default (optional)</b><span>Settings → Apps → Default apps → Browser app → Zanik.</span></div>
+  </div>
+  <div class="note">The APK is a debug-signed build for direct install — perfect for testing and personal use. For the Play Store, sign a release build with your own keystore.</div>
+
+  <h2 class="section" id="windows">Run on Windows</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><b>Download the .exe</b><span>Use the portable build — nothing to install.</span></div>
+    <div class="step"><div class="n">2</div><b>SmartScreen prompt</b><span>Click “More info → Run anyway”. The app is unsigned, so Windows warns once.</span></div>
+    <div class="step"><div class="n">3</div><b>Pin it</b><span>Right-click the exe → “Pin to taskbar”.</span></div>
+    <div class="step"><div class="n">4</div><b>Done</b><span>All data (files, accounts, settings) is stored on your PC.</span></div>
+  </div>
+
+  <footer>
+    <span>⚡ Zanik 1.0.0 — Beast Browser · <a href="index.html">open the web app</a></span>
+    <span class="status"><i class="dot" id="buildDot"></i><span id="buildState">checking build status…</span></span>
+  </footer>
+</div>
+
+<script>
+/* device-aware download helper */
+(async function () {
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isWindows = /Windows/i.test(ua);
+  const isLinux = /Linux/i.test(ua) && !isAndroid;
+  const isMac = /Macintosh|Mac OS X/i.test(ua);
+
+  const t = document.getElementById('detTitle');
+  const s = document.getElementById('detSub');
+  const b = document.getElementById('detBtn');
+
+  if (isAndroid) {
+    t.textContent = 'Android detected';
+    s.textContent = 'Download the .apk to install Zanik as a native app.';
+    b.textContent = '⬇ Get the .apk';
+    b.href = 'downloads/android/Zanik-1.0.0-android.apk';
+    b.setAttribute('download', '');
+  } else if (isWindows) {
+    t.textContent = 'Windows detected';
+    s.textContent = 'Portable .exe — double-click and browse, nothing to install.';
+    b.textContent = '⬇ Get the .exe';
+    b.href = 'downloads/desktop/Zanik-Portable-1.0.0.exe';
+    b.setAttribute('download', '');
+  } else if (isLinux) {
+    t.textContent = 'Linux detected';
+    s.textContent = 'AppImage — make executable, run. Or just open the web app.';
+    b.textContent = '⬇ Get the AppImage';
+    b.href = 'downloads/desktop/Zanik-1.0.0-linux-x86_64.AppImage';
+    b.setAttribute('download', '');
+  } else if (isMac) {
+    t.textContent = 'macOS detected';
+    s.textContent = 'The web app installs natively — or build the .dmg from source.';
+    b.textContent = '🚀 Open Zanik';
+    b.href = 'index.html';
+  } else {
+    t.textContent = 'Pick your platform below';
+    s.textContent = 'Every build is in the downloads folder — or just open the browser.';
+  }
+
+  /* build status via downloads/index.json (written by CI) */
+  try {
+    const r = await fetch('downloads/index.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('no build info');
+    const info = await r.json();
+    const files = info.files || {};
+    const fmt = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+    const apk = Object.entries(files).find(([k]) => k.endsWith('.apk'));
+    const exe = Object.entries(files).find(([k]) => k.endsWith('.exe'));
+    if (apk) {
+      document.getElementById('apkSize').textContent = fmt(apk[1].size);
+      document.getElementById('tApk').textContent = fmt(apk[1].size);
+      document.getElementById('apkBtn').href = 'downloads/' + apk[1].category + '/' + apk[0];
+    }
+    if (exe) {
+      document.getElementById('exeSize').textContent = fmt(exe[1].size);
+      document.getElementById('exeBtn').href = 'downloads/' + exe[1].category + '/' + exe[0];
+      document.getElementById('tExe').textContent = fmt(exe[1].size);
+    }
+    const appimage = Object.entries(files).find(([k]) => k.endsWith('.AppImage'));
+    if (appimage) {
+      document.getElementById('linuxSize').textContent = fmt(appimage[1].size);
+      document.getElementById('linuxBtn').href = 'downloads/' + appimage[1].category + '/' + appimage[0];
+    }
+    // keep the single-file row honest
+    const single = Object.entries(files).find(([k]) => k.endsWith('.html'));
+    if (single) document.getElementById('singleSize').textContent = fmt(single[1].size);
+
+    document.getElementById('buildDot').classList.add('live');
+    document.getElementById('buildState').textContent =
+      (apk ? 'APK' : 'no APK') + ' · ' + (exe ? 'EXE' : 'no EXE') +
+      ' · built ' + new Date(info.built).toLocaleString();
+  } catch (e) {
+    document.getElementById('buildState').textContent = 'native builds publish automatically from GitHub Actions';
+  }
+})();
+</script>
+</body>
+</html>
