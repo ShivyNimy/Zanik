@@ -177,7 +177,8 @@ function closeTab(id) {
 }
 
 /* ========================= NAVIGATION ======================== */
-const PAGE_TITLES = { home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore' };
+const PAGE_TITLES = { home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore',
+  calc: 'Calculator', translate: 'Translate', maps: 'Maps', ai: 'Ask Zanik AI', yt: 'YouTube', mail: 'Mail' };
 
 function go(view_, opts = {}) {
   const { url = '', title = '', push = true, restore = false } = opts;
@@ -213,6 +214,12 @@ function go(view_, opts = {}) {
   if (view_ === 'extensions') renderExtensions();
   if (view_ === 'settings') renderSettings();
   if (view_ === 'explore') renderExplore();
+  if (view_ === 'calc') initCalc();
+  if (view_ === 'translate') initTranslate();
+  if (view_ === 'maps') initMaps();
+  if (view_ === 'ai') initAI();
+  if (view_ === 'yt') initYT();
+  if (view_ === 'mail') initMail();
   $('#main').scrollTop = 0;
 }
 function back() { const t = currentTab(); if (!t || t.hi <= 0) return; t.hi--; const h = t.history[t.hi]; go(h.view, { url: h.url, title: h.title, push: false, restore: true }); }
@@ -235,6 +242,12 @@ function renderEngineQuick() {
     box.appendChild(b);
   });
 }
+const PROXIES = [
+  u => 'https://r.jina.ai/' + u,
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
+];
+let webMode = 'direct';
+
 function showWeb(url, title) {
   renderEngineQuick();
   const frame = $('#webFrame'), fb = $('#frameFallback');
@@ -242,13 +255,51 @@ function showWeb(url, title) {
   $('#omnibox').value = url;
   fb.classList.add('hidden'); frame.classList.remove('hidden');
   if (!url) return;
+  webMode = 'direct';
   frame.src = url;
   clearTimeout(showWeb._t);
   showWeb._t = setTimeout(() => {
-    // iframe embedding blocked → show fallback. We can't read cross-origin doc, so use heuristic hosts.
-    const blocked = /(^|\.)(google|youtube|facebook|instagram|twitter|x|amazon|linkedin|netflix|reddit|github|gmail|whatsapp|apple|microsoft)\./.test(hostOf(url));
-    if (blocked) { frame.classList.add('hidden'); fb.classList.remove('hidden'); }
-  }, 900);
+    const host = hostOf(url);
+    const blocked = /(^|\.)(google|youtube|facebook|instagram|twitter|x|amazon|linkedin|netflix|reddit|github|gmail|whatsapp|apple|microsoft|outlook|yahoo|proton)\./.test(host);
+    if (blocked) showFrameFallback(url, host);
+  }, 1100);
+}
+function showFrameFallback(url, host) {
+  const frame = $('#webFrame'), fb = $('#frameFallback');
+  frame.classList.add('hidden'); fb.classList.remove('hidden');
+  $('#fbTitle').textContent = (host || 'This site') + ' blocks embedding';
+  $('#fbText').innerHTML = `Sites like <b>${esc(host || url)}</b> send <code>X-Frame-Options: DENY</code>, so no website can show them in a frame (Chrome behaves the same). Use one of these instead:`;
+  $('#fallbackOpen').onclick = () => window.open(url, '_blank', 'noopener');
+  $('#fallbackCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } };
+  $('#fallbackProxy').onclick = () => loadViaProxy(url);
+  $('#fbNote').innerHTML = host && /google\./.test(host)
+    ? 'Zanik has built-in <a href="#" id="fbGotoSearch">search</a>, <a href="#" id="fbGotoMaps">maps</a> and <a href="#" id="fbGotoTr">translate</a> that work offline-ish and always load.'
+    : 'Google search, YouTube, Maps, Translate and Mail all have working built-in versions in the sidebar.';
+  const gs = $('#fbGotoSearch'), gm = $('#fbGotoMaps'), gt = $('#fbGotoTr');
+  if (gs) gs.onclick = e => { e.preventDefault(); go('search'); };
+  if (gm) gm.onclick = e => { e.preventDefault(); go('maps'); };
+  if (gt) gt.onclick = e => { e.preventDefault(); go('translate'); };
+}
+async function loadViaProxy(url) {
+  const frame = $('#webFrame'), fb = $('#frameFallback');
+  toast('🛰 Loading through reader proxy…');
+  fb.classList.add('hidden'); frame.classList.remove('hidden');
+  webMode = 'proxy';
+  let tried = 0;
+  const tryNext = () => {
+    if (tried >= PROXIES.length) { showFrameFallback(url, hostOf(url)); toast('Proxy unavailable — try “Open site”'); return; }
+    const p = PROXIES[tried++];
+    frame.onload = () => {
+      // jina renders markdown as text; allorigins rewrites html. If empty, try next.
+      try {
+        const d = frame.contentDocument;
+        if (d && d.body && d.body.innerText.trim().length < 40) tryNext();
+        else { $('#webTitle').textContent = '🛰 ' + (hostOf(url) || url); }
+      } catch { $('#webTitle').textContent = '🛰 ' + (hostOf(url) || url); }
+    };
+    frame.src = p(url);
+  };
+  tryNext();
 }
 function openUrl(input, opts = {}) {
   let url = input.trim(); if (!url) return;
@@ -256,9 +307,17 @@ function openUrl(input, opts = {}) {
     if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(url) && !url.includes(' ')) url = 'https://' + url;
     else return searchWeb(url);
   }
-  const tab = currentTab();
-  if (tab.view === 'home') { go('web', { url, title: hostOf(url) }); }
-  else { go('web', { url, title: hostOf(url) }); }
+  // YouTube links play natively in Zanik
+  const ytId = ytIdFromUrl(url);
+  if (ytId && /youtu/.test(url)) {
+    go('yt');
+    setTimeout(() => {
+      $('#ytPlayer').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      $('#ytMeta').innerHTML = `<b>YouTube video</b><p class="muted">${esc(url)}</p>`;
+    }, 200);
+    return;
+  }
+  go('web', { url, title: hostOf(url) });
 }
 
 /* ========================== HISTORY ========================== */
@@ -671,6 +730,306 @@ const GOOGLE_SERVICES = [
   ['News', '📰', 'https://news.google.com'], ['Play', '🎬', 'https://play.google.com'], ['Keep', '🗒️', 'https://keep.google.com'],
   ['Gemini', '✨', 'https://gemini.google.com'], ['Earth', '🌍', 'https://earth.google.com'], ['Chat', '💬', 'https://chat.google.com']
 ];
+/* ===================== 🧮 CALCULATOR (real, offline) ===================== */
+let calcExpr = '', calcAns = 0, calcHist = store.get('calcHist', []);
+function initCalc() {
+  renderCalc();
+  const pad = $('#calcPad');
+  pad.onclick = e => { const b = e.target.closest('button'); if (b) pressCalc(b.dataset.k); };
+  if (!initCalc._kb) {
+    initCalc._kb = true;
+    document.addEventListener('keydown', e => {
+      if (view !== 'calc') return;
+      if (/^[0-9.+\-*/()%^]$/.test(e.key)) { pressCalc(e.key); e.preventDefault(); }
+      else if (e.key === 'Enter') { pressCalc('='); e.preventDefault(); }
+      else if (e.key === 'Backspace') { pressCalc('DEL'); e.preventDefault(); }
+      else if (e.key === 'Escape') pressCalc('C');
+    });
+    $('#calcHistoryBtn').onclick = () => $('#calcHistory').classList.toggle('open');
+  }
+  $('#calcHistory').innerHTML = calcHist.length
+    ? calcHist.slice(0, 30).map(x => `<button data-expr="${esc(x.expr)}"><span>${esc(x.expr)}</span><b>= ${esc(x.res)}</b></button>`).join('')
+    : '<p class="muted" style="font-size:11px;padding:8px">Your calculations appear here.</p>';
+  $('#calcHistory').onclick = e => { const b = e.target.closest('button'); if (b) { calcExpr = b.dataset.expr; renderCalc(); } };
+}
+function pressCalc(k) {
+  if (k === 'C') calcExpr = '';
+  else if (k === 'DEL') calcExpr = calcExpr.slice(0, -1);
+  else if (k === 'ANS') calcExpr += String(calcAns);
+  else if (k === '=') {
+    const r = evalCalc(calcExpr);
+    if (r === null) { toast('Invalid expression'); return; }
+    calcAns = r;
+    calcHist.unshift({ expr: calcExpr, res: fmtNum(r) });
+    calcHist = calcHist.slice(0, 40); store.set('calcHist', calcHist);
+    calcExpr = String(r);
+  } else calcExpr += k;
+  renderCalc();
+}
+function evalCalc(expr) {
+  if (!expr || !expr.trim()) return null;
+  let js = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+    .replace(/\bANS\b/g, '(' + calcAns + ')')
+    .replace(/\bpi\b/gi, 'Math.PI')
+    .replace(/\bsin\(/g, 'Math.sin(').replace(/\bcos\(/g, 'Math.cos(')
+    .replace(/\btan\(/g, 'Math.tan(').replace(/\bsqrt\(/g, 'Math.sqrt(')
+    .replace(/\blog\(/g, 'Math.log10(').replace(/\bln\(/g, 'Math.log(')
+    .replace(/\^/g, '**');
+  js = js.replace(/(\d|\))(?=\()/g, '$1*').replace(/(\d)(?=Math\.)/g, '$1*').replace(/\)(?=Math\.)/g, ')*');
+  js = js.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+  if (/[^0-9+\-*/().%\sMathPIElogsinqtarcbw*]/.test(js.replace(/Math\.\w+/g, ''))) return null;
+  try { const v = Function('"use strict";return (' + js + ')')(); return (typeof v === 'number' && isFinite(v)) ? v : null; }
+  catch { return null; }
+}
+function fmtNum(n) {
+  if (Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-6 && n !== 0)) return n.toExponential(6);
+  return (+n.toFixed(10)).toString();
+}
+function renderCalc() {
+  const out = $('#calcOut'), ex = $('#calcExpr');
+  if (!out) return;
+  ex.innerHTML = calcExpr ? esc(calcExpr) : '&nbsp;';
+  const live = calcExpr ? evalCalc(calcExpr) : null;
+  out.textContent = calcExpr ? (live === null ? '…' : fmtNum(live)) : '0';
+}
+
+/* ===================== 🌐 TRANSLATE (real) ===================== */
+const LANGS = {
+  auto: 'Detect language', en: 'English', hi: 'हिन्दी Hindi', bn: 'বাংলা Bengali', ta: 'தமிழ் Tamil',
+  te: 'తెలుగు Telugu', mr: 'मराठी Marathi', gu: 'ગુજરાતી Gujarati', kn: 'ಕನ್ನಡ Kannada',
+  ml: 'മലയാളം Malayalam', pa: 'ਪੰਜਾਬੀ Punjabi', ur: 'اردو Urdu', ne: 'नेपाली Nepali',
+  ar: 'العربية Arabic', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano',
+  pt: 'Português', ru: 'Русский', zh: '中文 Chinese', ja: '日本語 Japanese', ko: '한국어 Korean',
+  tr: 'Türkçe', id: 'Indonesia', th: 'ไทย Thai', vi: 'Tiếng Việt', nl: 'Nederlands',
+  pl: 'Polski', uk: 'Українська', fa: 'فارسی Persian', he: 'עברית Hebrew', sw: 'Kiswahili',
+  el: 'Ελληνικά', sv: 'Svenska', ro: 'Română', cs: 'Čeština'
+};
+let trTimer;
+function initTranslate() {
+  const from = $('#trFrom'), to = $('#trTo');
+  if (!from.options.length) {
+    Object.entries(LANGS).forEach(([k, v]) => { from.add(new Option(v, k)); to.add(new Option(v, k)); });
+    from.value = 'auto'; to.value = 'hi';
+    $('#trSwap').onclick = () => { if (from.value === 'auto') { toast('Pick a specific source language to swap'); return; } const a = from.value, b = to.value; to.value = a; from.value = b; runTranslate(); };
+    $('#trGo').onclick = runTranslate;
+    $('#trInput').addEventListener('input', () => { clearTimeout(trTimer); trTimer = setTimeout(runTranslate, 800); });
+    $('#trClear').onclick = () => { $('#trInput').value = ''; $('#trOut').innerHTML = '<span class="muted">Translation appears here.</span>'; };
+    $('#trCopy').onclick = async () => { const t = $('#trOut').innerText; if (t) { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Copy blocked'); } } };
+    $('#trSpeak').onclick = () => speak($('#trOut').innerText, to.value);
+  }
+}
+async function runTranslate() {
+  const q = $('#trInput').value.trim(), out = $('#trOut'), st = $('#trStatus');
+  if (!q) { out.innerHTML = '<span class="muted">Translation appears here.</span>'; st.textContent = ''; return; }
+  out.innerHTML = '<span class="muted">Translating…</span>';
+  const from = $('#trFrom').value, to = $('#trTo').value;
+  try {
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`);
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    const text = (j[0] || []).map(x => x[0]).join(''), detected = j[2] || from;
+    out.innerHTML = esc(text).replace(/\n/g, '<br>');
+    st.textContent = `${LANGS[detected] || detected} → ${LANGS[to] || to} · ${text.length} chars`;
+  } catch {
+    out.innerHTML = '<span class="muted">Translation service unreachable — check your connection.</span>';
+    st.textContent = 'offline';
+  }
+}
+function speak(text, lang) {
+  if (!('speechSynthesis' in window)) { toast('Speech not supported here'); return; }
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'auto' ? 'en' : lang;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ===================== 🗺️ MAPS (real, no key) ===================== */
+function initMaps() {
+  if (initMaps._on) return; initMaps._on = true;
+  $('#mapsForm').onsubmit = e => { e.preventDefault(); mapSearch($('#mapsInput').value); };
+  const last = store.get('mapLast');
+  if (last) mapShow(last);
+}
+async function mapSearch(q) {
+  q = (q || '').trim(); if (!q) return;
+  const info = $('#mapsInfo');
+  info.innerHTML = '<p class="muted">Searching…</p>';
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=' + encodeURIComponent(q));
+    const list = await r.json();
+    if (!list.length) { info.innerHTML = `<p class="muted">No place found for “${esc(q)}”. Try a city or a full address.</p>`; return; }
+    info.innerHTML = list.map((p, i) => `<button class="map-result${i === 0 ? ' active' : ''}" data-i="${i}">
+        <b>${esc(p.display_name.split(',')[0])}</b>
+        <span>${esc(p.display_name.split(',').slice(1, 4).join(',').trim())}</span>
+        <em>${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}</em></button>`).join('');
+    info.querySelectorAll('.map-result').forEach(btn => btn.onclick = () => {
+      info.querySelectorAll('.map-result').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const p = list[+btn.dataset.i];
+      mapShow({ lat: +p.lat, lon: +p.lon, name: p.display_name, label: p.display_name.split(',')[0] });
+    });
+    const p = list[0];
+    mapShow({ lat: +p.lat, lon: +p.lon, name: p.display_name, label: p.display_name.split(',')[0] });
+  } catch { info.innerHTML = '<p class="muted">Maps service unreachable — check your connection.</p>'; }
+}
+function mapShow(p) {
+  if (!p) return;
+  store.set('mapLast', p);
+  const d = 0.03, bbox = `${p.lon - d},${p.lat - d * .6},${p.lon + d},${p.lat + d * .6}`;
+  $('#mapsFrame').src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${p.lat},${p.lon}`;
+  const old = $('#mapsInfo').querySelector('.map-detail');
+  const html = `<div class="map-detail"><b>${esc(p.label || p.name || 'Location')}</b>
+      <span class="muted">${esc((p.name || '').slice(0, 90))}</span>
+      <div class="row" style="margin-top:8px">
+        <a class="btn tiny" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">🚗 Directions</a>
+        <a class="btn tiny" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=15/${p.lat}/${p.lon}">🗺 Full map</a>
+        <button class="btn tiny" id="mapCopy">📋 Copy coords</button></div></div>`;
+  if (old) old.outerHTML = html; else $('#mapsInfo').insertAdjacentHTML('beforeend', html);
+  const cp = $('#mapCopy');
+  if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(`${p.lat},${p.lon}`); toast('Coordinates copied'); } catch { toast(`${p.lat},${p.lon}`); } };
+}
+
+/* ===================== ✨ ASK ZANIK AI ===================== */
+let aiCfg = store.get('aiCfg', { base: '', key: '', model: '' });
+function initAI() {
+  if (initAI._on) return; initAI._on = true;
+  $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (v) { $('#chatInput').value = ''; askAI(v); } };
+  $('#aiSettingsBtn').onclick = () => {
+    $('#aiSettings').classList.toggle('hidden');
+    $('#aiBase').value = aiCfg.base; $('#aiKey').value = aiCfg.key; $('#aiModel').value = aiCfg.model;
+  };
+  $('#aiSave').onclick = () => {
+    aiCfg = { base: $('#aiBase').value.trim().replace(/\/$/, ''), key: $('#aiKey').value.trim(), model: $('#aiModel').value.trim() || 'gpt-4o-mini' };
+    store.set('aiCfg', aiCfg);
+    toast(aiCfg.key ? '✅ AI key saved — full chat enabled' : 'Cleared — using built-in answers');
+  };
+}
+function chatBubble(role, html) {
+  const box = $('#chatThread');
+  const d = el('div', 'msg ' + role, `<div class="bubble">${html}</div>`);
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+  return d;
+}
+async function askAI(q) {
+  chatBubble('user', esc(q));
+  const thinking = chatBubble('bot', '<span class="typing">Thinking</span>');
+  const bub = thinking.querySelector('.bubble');
+  let answer = null;
+  try { answer = await instantAnswer(q); } catch { }
+  if (answer) { bub.innerHTML = answer.html; return; }
+  if (aiCfg.key && aiCfg.base) {
+    try {
+      const r = await fetch(aiCfg.base + '/chat/completions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + aiCfg.key },
+        body: JSON.stringify({ model: aiCfg.model, messages: [{ role: 'user', content: q }], temperature: .7 })
+      });
+      const j = await r.json();
+      const txt = j?.choices?.[0]?.message?.content;
+      if (!txt) throw new Error(j?.error?.message || 'no answer');
+      bub.innerHTML = mdLite(txt); return;
+    } catch (e) { bub.innerHTML = `⚠️ Model error: ${esc(e.message)}<br><span class="muted">Check ⚙️ AI settings.</span>`; return; }
+  }
+  try {
+    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(q));
+    if (r.ok) {
+      const j = await r.json();
+      if (j.extract) {
+        bub.innerHTML = `<b>${esc(j.title)}</b><br>${esc(j.extract)}
+          <div class="row" style="margin-top:8px"><a class="btn tiny" href="${esc(j.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener">Read more ↗</a>
+          <button class="btn tiny" data-web="1">🔍 Search web</button></div>
+          <p class="muted" style="font-size:10px;margin-top:6px">Grounded in Wikipedia · add a key in ⚙️ AI settings for full chat.</p>`;
+        const wb = bub.querySelector('[data-web]'); if (wb) wb.onclick = () => searchWeb(q);
+        return;
+      }
+    }
+  } catch { }
+  bub.innerHTML = `I don't have a confident answer offline. I can do these instantly:<ul style="margin:6px 0 0 16px;font-size:12px">
+    <li>maths — “45*12+7”, “15% of 240”, “sqrt(81)”</li><li>units — “5 km to miles”, “100 c to f”, “20 usd to inr”</li>
+    <li>weather — “weather in Delhi”</li><li>time — “time in Tokyo”</li><li>definitions — “define entropy”</li></ul>
+    <div class="row" style="margin-top:8px"><button class="btn tiny" data-web="1">🔍 Search the web</button></div>`;
+  const wb = bub.querySelector('[data-web]'); if (wb) wb.onclick = () => searchWeb(q);
+}
+function mdLite(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+}
+
+/* ===================== ▶️ YOUTUBE ===================== */
+function initYT() {
+  if (initYT._on) return; initYT._on = true;
+  const input = $('#ytSearch');
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ytSearch(input.value); } });
+  const q = store.get('ytQuery');
+  if (q) { input.value = q; ytSearch(q); } else ytSearch('lofi hip hop radio');
+}
+function ytIdFromUrl(u) {
+  try {
+    const x = new URL(u);
+    if (/youtu\.be$/.test(x.hostname)) return x.pathname.slice(1).split('?')[0];
+    if (x.searchParams.get('v')) return x.searchParams.get('v');
+    const m = x.pathname.match(/\/(embed|shorts|live)\/([\w-]{11})/);
+    if (m) return m[2];
+  } catch { }
+  return null;
+}
+async function ytSearch(q) {
+  q = (q || '').trim(); if (!q) return;
+  store.set('ytQuery', q);
+  const box = $('#ytResults'); box.innerHTML = '<div class="muted" style="padding:10px;font-size:12px">Searching…</div>';
+  try {
+    const r = await fetch('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
+    const html = await r.text();
+    const m = html.match(/var ytInitialData = (\{.+?\});<\/script>/s) || html.match(/ytInitialData"\]\s*=\s*(\{.+?\});/s);
+    if (!m) throw 0;
+    const data = JSON.parse(m[1]);
+    const vids = [];
+    const walk = o => {
+      if (!o || typeof o !== 'object' || vids.length >= 20) return;
+      if (o.videoRenderer?.videoId) {
+        const v = o.videoRenderer;
+        vids.push({ id: v.videoId, title: v.title?.runs?.[0]?.text || v.title?.simpleText || 'Video',
+          channel: v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || '',
+          length: v.lengthText?.simpleText || '', views: v.viewCountText?.simpleText || '',
+          thumb: v.thumbnail?.thumbnails?.slice(-1)[0]?.url || '' });
+      }
+      for (const k in o) if (typeof o[k] === 'object') walk(o[k]);
+    };
+    walk(data);
+    if (!vids.length) throw 0;
+    $('#ytCount').textContent = vids.length + ' videos';
+    box.innerHTML = '';
+    vids.forEach(v => {
+      const d = el('button', 'yt-item');
+      d.innerHTML = `<img loading="lazy" src="${esc(v.thumb)}" alt=""><span class="yt-item-txt"><b>${esc(v.title)}</b><span>${esc(v.channel)}${v.views ? ' · ' + esc(v.views) : ''}</span></span>${v.length ? `<em>${esc(v.length)}</em>` : ''}`;
+      d.onclick = () => ytPlay(v);
+      box.appendChild(d);
+    });
+    ytPlay(vids[0]);
+  } catch {
+    box.innerHTML = `<div class="empty" style="padding:18px"><div class="empty-icon">📺</div>
+      <p class="muted">YouTube's results page didn't respond in-app. Paste a video link in the address bar to watch it here.</p>
+      <button class="btn primary small" id="ytOpenWeb">Open YouTube search ↗</button></div>`;
+    const b = $('#ytOpenWeb'); if (b) b.onclick = () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
+  }
+}
+function ytPlay(v) {
+  $('#ytPlayer').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="${esc(v.title)}"></iframe>`;
+  $('#ytMeta').innerHTML = `<b>${esc(v.title)}</b><p class="muted">${esc(v.channel || '')}${v.views ? ' · ' + esc(v.views) : ''}</p>
+    <div class="row" style="margin-top:6px"><button class="btn tiny" id="ytOpen">Open on YouTube ↗</button><button class="btn tiny" id="ytCopy">📋 Copy link</button></div>`;
+  $('#ytOpen').onclick = () => window.open('https://www.youtube.com/watch?v=' + v.id, '_blank');
+  $('#ytCopy').onclick = async () => { try { await navigator.clipboard.writeText('https://youtu.be/' + v.id); toast('Link copied'); } catch { } };
+}
+
+/* ===================== ✉️ MAIL ===================== */
+function initMail() {
+  if (initMail._on) return; initMail._on = true;
+  $$('.mail-provider').forEach(b => b.onclick = () => window.open(b.dataset.mail, '_blank', 'noopener'));
+  $('#mailOpenBtn').onclick = () => window.open('https://mail.google.com', '_blank', 'noopener');
+  $('#mailSend').onclick = () => {
+    const to = $('#mailTo').value.trim(), sub = $('#mailSubject').value, body = $('#mailBody').value;
+    if (!to) { toast('Add a recipient first'); $('#mailTo').focus(); return; }
+    location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
+    toast('Opening your mail app…');
+  };
+}
+
 /* ========================== EXPLORE ========================== */
 const EXPLORE = [
   ['Search', '🔍', [['Google', '🔍', 'https://www.google.com'], ['Bing', '🅱️', 'https://www.bing.com'], ['DuckDuckGo', '🦆', 'https://duckduckgo.com'], ['Brave Search', '🦁', 'https://search.brave.com'], ['Yahoo', 'y', 'https://www.yahoo.com'], ['Baidu', '🐾', 'https://www.baidu.com']]],
@@ -1008,23 +1367,6 @@ function init() {
   updateStorage();
 
   // sidebar Tools (built dynamically to keep HTML light)
-  const tools = [['translate', '🌐', 'Translate', 'https://translate.google.com/?sl=auto&tl=en'],
-    ['maps', '🗺️', 'Maps', 'https://maps.google.com'], ['mail', '✉️', 'Mail', 'https://mail.google.com'],
-    ['calc', '🧮', 'Calculator', 'calc'], ['ai', '✨', 'Ask Zanik AI', 'ai']];
-  const nav = $('.side-nav');
-  const tlabel = el('div', 'side-tools-label', 'TOOLS');
-  nav.appendChild(tlabel);
-  tools.forEach(([id, ic, name, target]) => {
-    const b = el('button', null, `<span>${ic}</span><label>${name}</label>`);
-    b.dataset.tool = id;
-    b.onclick = () => {
-      if (target === 'calc') { $('#omnibox').focus(); $('#omnibox').value = ''; toast('Type a calculation, e.g. 45*12 + 7'); }
-      else if (target === 'ai') { go('home'); setTimeout(() => $('#searchInput').focus(), 100); }
-      else go('web', { url: target, title: name });
-    };
-    nav.appendChild(b);
-  });
-
   // deep links: #files, #search?q=..., #accounts ...
   const route = () => {
     const h = location.hash.replace(/^#/, ''); if (!h) return;
@@ -1064,6 +1406,7 @@ function init() {
   $('#backBtn').onclick = back; $('#fwdBtn').onclick = forward; $('#reloadBtn').onclick = reload; $('#homeBtn').onclick = home;
   $('#newTabBtn').onclick = () => createTab();
   $('#zenBtn').onclick = () => { document.body.classList.toggle('zen'); toast(document.body.classList.contains('zen') ? 'Zen mode — press ◎ or Esc to exit' : 'Chrome restored'); };
+  $('#fullBtn').onclick = toggleFull;
   $('#splitBtn').onclick = () => { document.body.classList.toggle('split'); $('#splitBtn').classList.toggle('on'); toast('Split view ' + (document.body.classList.contains('split') ? 'on' : 'off')); };
   $('#profileChip').onclick = e => { e.stopPropagation(); toggleProfilePop(); };
   $('#profilePop').onclick = e => e.stopPropagation();
@@ -1087,6 +1430,7 @@ function init() {
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webClose').onclick = () => back();
+  $('#webTryProxy').onclick = () => { const u = currentTab()?.url; if (u) loadViaProxy(u); };
   $('#fallbackOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
   $('#webOpen').onclick = () => { const u = currentTab()?.url; if (u) window.open(u, '_blank'); };
 
@@ -1235,6 +1579,7 @@ function init() {
       $$('.modal').forEach(m => m.classList.add('hidden'));
       $('#menuPop').classList.add('hidden');
     }
+    else if (e.key === 'F11') { e.preventDefault(); toggleFull(); }
     else if (e.key === '?' && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $('#shortcutsModal').classList.remove('hidden'); }
     else if (e.altKey && e.key === 'ArrowLeft') back();
     else if (e.altKey && e.key === 'ArrowRight') forward();
@@ -1280,6 +1625,15 @@ function showSuggest(v) {
   }
   box.classList.remove('hidden');
 }
+
+/* full screen */
+async function toggleFull() {
+  try {
+    if (!document.fullscreenElement) { await document.documentElement.requestFullscreen(); $('#fullBtn').classList.add('on'); toast('Full screen — Esc to exit'); }
+    else { await document.exitFullscreen(); $('#fullBtn').classList.remove('on'); }
+  } catch { toast('Full screen not allowed here'); }
+}
+document.addEventListener('fullscreenchange', () => { $('#fullBtn')?.classList.toggle('on', !!document.fullscreenElement); });
 
 /* PWA install */
 let deferredPrompt = null;
