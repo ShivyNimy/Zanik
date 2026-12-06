@@ -865,25 +865,228 @@ async function instantAnswer(q) {
   return null;
 }
 
+/* ========================== SEARCH ==========================
+   "Zanik Search" is a real metasearch: one query fans out to several
+   independent sources at once, the answers are merged, de-duplicated and
+   ranked, so the page reads like a search engine — not one site's index.
+   Sources (all CORS-open, no key, no proxy):
+     · DuckDuckGo (instant answers)      · Wikipedia (text + thumbnails)
+     · Openverse / CC images + categories · Internet Archive
+     · Wikidata entities in the query    · Wikipedia in other languages
+   Inside the app the real engine is used instead — there is no reason to
+   rebuild a results page when a browser is already there. */
+
+const SRC = {
+  web: { label: 'web', icon: '🌐' },
+  ddg: { label: 'web', icon: '🌐' },
+  wiki: { label: 'encyclopaedia', icon: '📚' },
+  media: { label: 'images', icon: '🖼️' },
+  archive: { label: 'library', icon: '🏛️' },
+  entity: { label: 'facts', icon: '🧠' },
+  world: { label: 'world', icon: '🌍' },
+  answer: { label: 'answer', icon: '⚡' }
+};
+
+const _host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const _uniq = arr => { const seen = new Set(); return arr.filter(x => { const k = (x.url || x.title || '').toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+
+/* fetch JSON without hanging the page on a slow source */
+async function sj(url, ms = 6000) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), ms) : null;
+  try {
+    const r = await fetch(url, ctl ? { signal: ctl.signal } : {});
+    if (!r || !r.ok) throw new Error('http ' + (r && r.status));
+    return await r.json();
+  } finally { if (t) clearTimeout(t); }
+}
+
+/* ---------------- sources ---------------- */
+async function srcDdg(q) {
+  const j = await sj(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1&t=zanik`);
+  const out = [];
+  if (j?.AbstractText && j.AbstractURL) {
+    out.push({
+      source: 'entity', title: j.Heading || q,
+      snippet: j.AbstractText, url: j.AbstractURL, thumb: j.Image ? 'https://duckduckgo.com' + j.Image : '',
+      site: j.AbstractSource || _host(j.AbstractURL)
+    });
+  }
+  (j?.RelatedTopics || []).forEach(t => {
+    if (t.Topics) t.Topics.slice(0, 2).forEach(x => out.push(x));
+    else out.push(t);
+  });
+  return out.filter(t => t && t.FirstURL && t.Text).slice(0, 6).map(t => ({
+    source: 'web', title: (t.Text || '').split(' - ')[0].slice(0, 90), snippet: t.Text, url: t.FirstURL, site: _host(t.FirstURL)
+  }));
+}
+
+async function srcWiki(q) {
+  const j = await sj(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=8&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&exsentences=3&exlimit=max&pithumbsize=220&format=json&origin=*`);
+  const pages = j?.query?.pages ? Object.values(j.query.pages).sort((a, b) => (a.index || 9) - (b.index || 9)) : [];
+  return pages.map(p => ({
+    source: 'wiki', title: p.title, snippet: (p.extract || '').replace(/\s+/g, ' ').trim(),
+    url: p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(p.title)), thumb: p.thumbnail?.source || '', site: 'en.wikipedia.org'
+  }));
+}
+
+async function srcMedia(q) {
+  const j = await sj(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=8&mature=false`);
+  return (j?.results || []).map(r => {
+    const url = r.foreign_landing_url || r.url || r.detail_url || '';
+    return {
+      source: 'media', title: r.title || q + ' — image',
+      snippet: `${r.creator ? 'by ' + r.creator + ' · ' : ''}${r.license || 'open licence'}${r.source ? ' · ' + r.source : ''}`,
+      url, thumb: r.thumbnail || r.url || '', site: _host(url), image: true
+    };
+  }).filter(r => r.url);
+}
+
+async function srcArchive(q) {
+  const j = await sj(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=description&fl[]=mediatype&fl[]=creator&rows=6&page=1&output=json`);
+  const docs = j?.response?.docs || [];
+  return docs.filter(d => d.identifier && d.title).map(d => ({
+    source: 'archive', title: d.title,
+    snippet: (typeof d.description === 'string' ? d.description : (Array.isArray(d.description) ? d.description[0] : '')) || `Internet Archive · ${d.mediatype || 'item'}${d.creator ? ' · ' + (Array.isArray(d.creator) ? d.creator[0] : d.creator) : ''}`,
+    url: 'https://archive.org/details/' + d.identifier, site: 'archive.org'
+  }));
+}
+
+/* entities straight from Wikidata: answers "who/what is X", films, teams… */
+async function srcEntities(q) {
+  const j = await sj(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&uselang=en&limit=5&format=json&origin=*`);
+  return (j?.search || []).map(e => ({
+    source: 'entity', title: e.label || e.id, snippet: (e.description || '').replace(/^./, c => c.toUpperCase()),
+    url: e.concepturi || ('https://www.wikidata.org/wiki/' + e.id), site: 'wikidata.org'
+  }));
+}
+
+/* the same subject, seen from other languages (depth, not duplicates) */
+async function srcWorld(q) {
+  const langs = ['de', 'fr', 'es', 'hi'];
+  const res = await Promise.all(langs.map(l => sj(`https://${l}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=2&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`).catch(() => null)));
+  const out = [];
+  res.forEach((j, i) => {
+    const pages = j?.query?.pages ? Object.values(j.query.pages) : [];
+    pages.slice(0, 2).forEach(p => out.push({
+      source: 'world', title: p.title + ' · ' + langs[i].toUpperCase(),
+      snippet: (p.extract || '').replace(/\s+/g, ' ').trim(), url: p.fullurl || '', site: langs[i] + '.wikipedia.org'
+    }));
+  });
+  return out;
+}
+
+/* ---------------- merge + rank ---------------- */
+/* a tiny relevance model: exact title hit > title words > snippet hit,
+   plus a small per-source weight so encyclopaedia/media/library interleave */
+function scoreOf(r, terms) {
+  const title = (r.title || '').toLowerCase();
+  const snip = (r.snippet || '').toLowerCase();
+  let s = 0;
+  terms.forEach(t => {
+    if (title === t) s += 12;
+    else if (title.startsWith(t)) s += 8;
+    else if (title.includes(t)) s += 5;
+    if (snip.includes(t)) s += 2;
+  });
+  s += ({ wiki: 3, entity: 2.5, web: 2, media: 1, archive: 1, world: .8 }[r.source] || 0);
+  if (r.thumb) s += .5;
+  return s;
+}
+
+function renderResults(list, q) {
+  const box = $('#searchResults');
+  if (!box) return;
+  box.className = 'results mixed';
+  box.innerHTML = '';
+  list.forEach((r, i) => {
+    const d = el('div', 'result r-' + r.source + (r.image ? ' r-media' : ''));
+    d.style.animationDelay = Math.min(i * 18, 260) + 'ms';
+    const meta = (r && SRC[r.source]) || SRC.web;
+    const thumb = r.thumb
+      ? `<img class="rthumb" src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">`
+      : `<span class="rthumb rthumb-ico">${meta.icon}</span>`;
+    d.innerHTML = `<div class="src">
+        <span class="zbrand"><img src="${ZANIK_MARK}" alt="">Zanik result</span>
+        <span class="rtag">${esc(meta.icon + ' ' + meta.label)}</span>
+        <span class="rhost">${esc(r.site || _host(r.url))}</span>
+      </div>
+      <div class="rbody">${thumb}
+        <div class="rtxt"><a href="${esc(r.url || '#')}" target="_blank" rel="noopener">${esc(r.title || q)}</a>
+        <p>${esc((r.snippet || '').slice(0, 300))}</p>
+        ${r.source === 'media' ? '<span class="rhint">open image ↗</span>' : ''}</div>
+      </div>`;
+    const a = d.querySelector('a');
+    if (a) a.onclick = ev => { ev.preventDefault(); openUrl(r.url, { title: r.title }); };
+    box.appendChild(d);
+  });
+}
+
+function renderSources(found) {
+  const box = $('#searchSources');
+  if (!box) return;
+  const counts = {};
+  found.forEach(r => { counts[r.source] = (counts[r.source] || 0) + 1; });
+  box.innerHTML = Object.entries(SRC)
+    .filter(([k]) => counts[k])
+    .map(([k, v]) => `<span class="srcc"><b>${counts[k]}</b> ${v.icon} ${v.label}</span>`).join('');
+  box.classList.toggle('hidden', !found.length);
+}
+
+/* right rail on the results page: what else you can do with one query */
+function renderRail(q) {
+  const rail = $('#searchRail');
+  if (!rail) return;
+  const enc = encodeURIComponent(q);
+  rail.innerHTML = `
+    <div class="rail-card">
+      <b>${ZANIK_GLYPH} More from Zanik</b>
+      <button class="rail-btn" data-open="https://www.youtube.com/results?search_query=${enc}">▶️ Videos</button>
+      <button class="rail-btn" data-open="https://www.bing.com/images/search?q=${enc}">🖼️ Images</button>
+      <button class="rail-btn" data-open="https://www.google.com/search?q=${enc}&tbm=nws">📰 News</button>
+      <button class="rail-btn" data-open="https://www.google.com/maps/search/${enc}">🗺️ Map</button>
+      <button class="rail-btn" data-open="https://www.reddit.com/search/?q=${enc}">👽 Reddit</button>
+      <button class="rail-btn" data-open="https://github.com/search?q=${enc}">🐙 GitHub</button>
+    </div>
+    <div class="rail-card">
+      <b>Sources</b>
+      <div id="searchSources" class="src-counts"></div>
+      <p class="muted small">One query, several independent indexes. Nothing is proxied.</p>
+    </div>`;
+  rail.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openUrl(b.dataset.open));
+  rail.classList.remove('hidden');
+}
+
+/* ---------------- the search itself ---------------- */
 async function searchWeb(q) {
   q = (q || '').trim();
   if (!q) return;
   const e = ENGINES[cfg.engine] || ENGINES.google;
+
+  /* In the app a real engine is right there: search there, like Chrome does. */
+  if (Engine.available) {
+    const t = currentTab();
+    if (t) engineNavigate(t, e.url(q));
+    else createTab('web', q, e.url(q));
+    return;
+  }
+
   go('search');
   $('#searchTitle').textContent = '“' + q + '”';
-  $('#searchMeta').textContent = 'Zanik Search · every source at once';
-  $('#searchResults').innerHTML = '<div class="muted">Searching the web…</div>';
+  $('#searchMeta').textContent = 'Zanik Search · searching several sources…';
+  $('#searchResults').innerHTML = Skeleton(6);
   $('#aiAnswer').classList.add('hidden');
   $('#searchInput').dataset.q = q;
   const s2i = $('#searchInput2'); if (s2i) s2i.value = q;
   searchActions(q);
+  renderRail(q);
   $('#omnibox').value = q;
   const tab = currentTab();
   if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
   addHistory({ url: e.url(q), title: q });
   store.set('lastSearch', q);
 
-  // instant answer first (fast, no network for math)
+  // instant answer first (local maths, time, units — no network)
   const ai = $('#aiAnswer');
   instantAnswer(q).then(ans => {
     if (!ans) return;
@@ -891,42 +1094,61 @@ async function searchWeb(q) {
     ai.classList.remove('hidden');
   });
 
-  const key = 'wiki.' + q.toLowerCase().slice(0, 80);
-  const cached = store.get(key, null);
-  if (cached) renderWiki(cached, true);
-  try {
-    const api = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=10&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&exsentences=3&pithumbsize=200&format=json&origin=*`;
-    const r = await fetch(api); const j = await r.json();
-    const pages = j?.query?.pages ? Object.values(j.query.pages).sort((a, b) => a.index - b.index) : [];
-    if (!pages.length) throw new Error('no results');
-    const slim = pages.map(p => ({ title: p.title, extract: p.extract, url: p.fullurl, thumb: p.thumbnail?.source }));
-    store.set(key, slim); renderWiki(slim, false);
-  } catch (err) {
-    if (cached) return;
-    $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>Live results unavailable</h3>
-      <p>You look offline or the open API is blocked. Open the full search engine below — it always works.</p>
-      <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in Zanik ${ZANIK_GLYPH} ↗</button></div>`;
+  const cacheKey = 'mix.' + q.toLowerCase().slice(0, 80);
+  const cached = store.get(cacheKey, null);
+  if (cached && cached.length) { paint(cached, true); return; }
+  paint(await gather(q), false);
+
+  function paint(list, fromCache) {
+    renderResults(list, q);
+    renderSources(list);
+    if (list.length) $('#searchMeta').textContent = `Zanik Search · ${list.length} results from ${new Set(list.map(r => r.source)).size} sources${fromCache ? ' · saved' : ''}`;
+    else $('#searchMeta').textContent = 'Zanik Search · no live results';
+    if (!list.length) {
+      $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>No live results</h3>
+        <p>You look offline, or this network blocks the open search APIs. The real engine still works:</p>
+        <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in Zanik ${ZANIK_GLYPH} ↗</button></div>`;
+      return;
+    }
+    const first = list.find(r => r.source === 'wiki' || r.source === 'entity');
+    if (first && first.snippet && !ai.innerHTML) {
+      ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${esc(first.snippet.slice(0, 700))}`;
+      ai.classList.remove('hidden');
+    }
   }
 }
-function renderWiki(pages, fromCache) {
-  const results = $('#searchResults'); results.innerHTML = '';
-  pages.forEach(p => {
-    const d = el('div', 'result');
-    let host = 'source'; try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { }
-    d.innerHTML = `<div class="src"><span class="zbrand"><img src="${ZANIK_MARK}" alt="">Zanik result</span> · ${esc(host)} ${fromCache ? '· <span style="color:var(--accent)">saved</span>' : ''}</div>
-      <div style="display:flex;gap:12px;align-items:flex-start">${p.thumb ? `<img src="${esc(p.thumb)}" loading="lazy" alt="" style="width:54px;height:54px;border-radius:9px;object-fit:cover;flex:none;border:1px solid var(--border)">` : ''}
-      <div style="min-width:0"><a href="${esc(p.url || '#')}" target="_blank" rel="noopener">${esc(p.title)}</a>
-      <p>${esc((p.extract || 'No preview available.').slice(0, 320))}</p></div></div>`;
-    d.querySelector('a').onclick = ev => { ev.preventDefault(); openUrl(p.url, { title: p.title }); };
-    results.appendChild(d);
+
+/* fan out, time-boxed, resilient: a dead source never breaks the page */
+async function gather(q) {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+  const jobs = [
+    ['web', srcDdg(q)],
+    ['wiki', srcWiki(q)],
+    ['media', srcMedia(q)],
+    ['archive', srcArchive(q)],
+    ['entity', srcEntities(q)],
+    ['world', srcWorld(q)]
+  ];
+  const settled = await Promise.all(jobs.map(([k, p]) => Promise.resolve(p).then(v => ({ k, v: v || [] }), () => ({ k, v: [] }))));
+  const all = _uniq(settled.flatMap(x => x.v).filter(r => r && r.url));
+  all.forEach(r => { r.score = scoreOf(r, terms); });
+  // keep the best of each source visible (no single site can own the page),
+  // then fill the rest by pure score
+  const perSource = {};
+  const head = [], tail = [];
+  all.sort((a, b) => b.score - a.score).forEach(r => {
+    perSource[r.source] = (perSource[r.source] || 0) + 1;
+    (perSource[r.source] <= 3 ? head : tail).push(r);
   });
-  $('#searchMeta').textContent = `Zanik Search · ${pages.length} results · ${fromCache ? 'saved for offline' : 'live'}`;
-  const ai = $('#aiAnswer');
-  if (!ai.innerHTML && pages[0]?.extract) {
-    ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${esc(pages[0].extract.slice(0, 700))}`;
-    ai.classList.remove('hidden');
-  }
+  const list = head.concat(tail).slice(0, 24);
+  if (list.length) store.set('mix.' + q.toLowerCase().slice(0, 80), list.map(({ score, ...r }) => r));
+  return list;
 }
+
+function Skeleton(n) {
+  return Array.from({ length: n }, () => `<div class="result r-skel"><span class="sk sk1"></span><span class="sk sk2"></span><span class="sk sk3"></span></div>`).join('');
+}
+
 function doSearch(q, keep) { searchWeb(q); }
 
 /* Show the searched query with a real way to open it, so the results page can
