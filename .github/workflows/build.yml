@@ -67,8 +67,19 @@ jobs:
       - name: Report compile errors
         if: failure()
         run: |
-          grep -nE "error:|\.java:[0-9]+|FAILURE|What went wrong" -A3 /tmp/gradle.log | head -80 || true
-          echo "::error::Gradle build failed — see the step log above"
+          grep -nE "error:|\.java:[0-9]+|FAILURE|What went wrong" -A6 /tmp/gradle.log | head -200 | tee build-log.txt || true
+          echo "::error::Gradle build failed — see build-log.txt / the step log"
+          git config user.name "zanik-bot"; git config user.email "bot@zanik.app"
+          cp build-log.txt /tmp/bl.txt
+          for i in 1 2 3; do
+            git fetch -q origin "${GITHUB_REF_NAME}" || true
+            git reset --hard -q "origin/${GITHUB_REF_NAME}" || true
+            cp /tmp/bl.txt build-log.txt
+            git add -f build-log.txt
+            git commit -qm "ci: android build log [skip ci]" || true
+            if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then break; fi
+            sleep 5
+          done
 
       - name: Publish APK to downloads/
         if: success()
