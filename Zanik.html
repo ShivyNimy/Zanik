@@ -20,8 +20,7 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="description" content="Zanik — the beast browser. Light, fast, fully customizable. Files, accounts, search & everything in one place.">
 <title>Zanik — Beast Browser (standalone)</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:,">
 <style>
 /* ===================== ZANIK · BEAST BROWSER — STYLES ===================== */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -371,7 +370,10 @@ body.incognito #chrome{box-shadow:inset 0 -2px 0 #8b5cf6}
   .side-nav button label{font-size:9px}
   .side-nav button em{display:none}
   .side-card{display:none}
-  .brand-text{display:none}
+  /* the name IS the logo now, so it stays — just smaller */
+  .brand-text{display:flex}
+  .brand-text b{font-size:14px}
+  .brand-text span{font-size:6.5px;letter-spacing:.18em}
 }
 @media(max-width:760px){
   .chrome-top{padding:6px 8px 2px;gap:6px}
@@ -1148,6 +1150,28 @@ html[data-mode="light"] .zbtn{background:#fff}
 .zhome .logo-big{text-transform:lowercase}
 .zbrand-lockup{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}
 
+/* ============================================================
+   v6 — no picture-mark in the chrome
+   Zanik is identified by its name, not by a little tile. The only
+   place the mark image survives is the app icon (installed app,
+   launcher, store listing), never inside the interface.
+   ============================================================ */
+.brand{gap:0}
+.brand-text b{font-size:16.5px;letter-spacing:-.02em}
+.brand-text span{margin-top:3px;font-size:7px;letter-spacing:.22em;opacity:.75}
+/* the page strip starts with the lock, so the address gets the room */
+.engine-strip{padding-left:12px}
+.es-lock{margin-left:0}
+/* results header: name first, title second — no badge */
+.search-brand{gap:10px}
+.sb-titles h2{max-width:48vw}
+.result .src .zbrand{gap:0}
+
+@media(max-width:480px){
+  .brand-text span{display:none}
+  .brand-text b{font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -1156,7 +1180,6 @@ html[data-mode="light"] .zbtn{background:#fff}
   <header id="chrome">
     <div class="chrome-top">
       <div class="brand" title="Zanik Browser">
-        <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="Zanik" width="18" height="18" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
         <div class="brand-text"><b>ZANIK</b><span>BEAST BROWSER</span></div>
       </div>
       <div id="tabs" role="tablist"></div>
@@ -1209,7 +1232,6 @@ html[data-mode="light"] .zbtn{background:#fff}
     </div>
     <!-- app builds: the page owns the whole window, Zanik keeps this slim strip -->
     <div id="engineStrip" class="engine-strip">
-      <img class="es-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="Zanik" width="20" height="20" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
       <span class="es-lock" id="esLock">🔒</span>
       <span class="es-url" id="esUrl">Search Zanik or type a website…</span>
       <span class="es-load hidden" id="esLoad">◌</span>
@@ -1580,7 +1602,6 @@ html[data-mode="light"] .zbtn{background:#fff}
       <section id="page-search" class="page wide-page">
         <div class="search-head">
           <div class="search-brand">
-            <img class="zmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="" width="34" height="34" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
             <div class="sb-titles"><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
           </div>
           <form class="search-inline" id="searchForm2">
@@ -1648,7 +1669,7 @@ html[data-mode="light"] .zbtn{background:#fff}
       <div><kbd>?</kbd><span>This help</span></div>
     </div></div></div>
 
-  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="" width="18" height="18" style="vertical-align:-3px;border-radius:5px;margin-right:6px" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Zanik/Microsoft) via provider SDKs for production sync.</p></div></div>
+  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Zanik/Microsoft) via provider SDKs for production sync.</p></div></div>
 </div>
 <script>
 /* ============================================================
@@ -1660,7 +1681,7 @@ html[data-mode="light"] .zbtn{background:#fff}
 /* --------------------------- Zanik brand ---------------------------
    The product is Zanik. Whatever provider actually answers a query, the
    interface never borrows its name or logo. */
-const ZANIK_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==';
+const ZANIK_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==';   /* app icon only — never drawn in the UI */
 const ZANIK_GLYPH = '◈';
 /* if the mark can't load (offline first paint, blocked image), the glyph takes
    its place — the layout never breaks and Zanik is still Zanik. */
@@ -2332,7 +2353,7 @@ function showWebEngineNotice() {
   const wrap = el('div', 'modal');
   wrap.id = 'engineNotice';
   wrap.innerHTML = `<div class="modal-card notice-card">
-    <div class="notice-badge"><img src="${ZANIK_MARK}" alt="" width="26" height="26" style="border-radius:8px;display:block" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
+    <div class="notice-badge">${ZANIK_GLYPH}</div>
     <h3>This browser tab can’t show other websites</h3>
     <p>Most sites — YouTube and nearly every big platform — refuse to be embedded inside another
     page (<code>X-Frame-Options</code>). That is a browser rule — no website can
@@ -2702,7 +2723,7 @@ function renderResults(list, q) {
       ? `<img class="rthumb" src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">`
       : `<span class="rthumb rthumb-ico">${meta.icon}</span>`;
     d.innerHTML = `<div class="src">
-        <span class="zbrand"><img src="${ZANIK_MARK}" alt="">Zanik result</span>
+        <span class="zbrand">Zanik result</span>
         <span class="rtag">${esc(meta.icon + ' ' + meta.label)}</span>
         <span class="rhost">${esc(r.site || _host(r.url))}</span>
       </div>

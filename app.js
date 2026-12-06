@@ -7,7 +7,7 @@
 /* --------------------------- Zanik brand ---------------------------
    The product is Zanik. Whatever provider actually answers a query, the
    interface never borrows its name or logo. */
-const ZANIK_MARK = 'assets/zanik-mark.svg';
+const ZANIK_MARK = 'assets/zanik-mark.svg';   /* app icon only — never drawn in the UI */
 const ZANIK_GLYPH = '◈';
 /* if the mark can't load (offline first paint, blocked image), the glyph takes
    its place — the layout never breaks and Zanik is still Zanik. */
@@ -679,7 +679,7 @@ function showWebEngineNotice() {
   const wrap = el('div', 'modal');
   wrap.id = 'engineNotice';
   wrap.innerHTML = `<div class="modal-card notice-card">
-    <div class="notice-badge"><img src="${ZANIK_MARK}" alt="" width="26" height="26" style="border-radius:8px;display:block" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
+    <div class="notice-badge">${ZANIK_GLYPH}</div>
     <h3>This browser tab can’t show other websites</h3>
     <p>Most sites — YouTube and nearly every big platform — refuse to be embedded inside another
     page (<code>X-Frame-Options</code>). That is a browser rule — no website can
@@ -1049,7 +1049,7 @@ function renderResults(list, q) {
       ? `<img class="rthumb" src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">`
       : `<span class="rthumb rthumb-ico">${meta.icon}</span>`;
     d.innerHTML = `<div class="src">
-        <span class="zbrand"><img src="${ZANIK_MARK}" alt="">Zanik result</span>
+        <span class="zbrand">Zanik result</span>
         <span class="rtag">${esc(meta.icon + ' ' + meta.label)}</span>
         <span class="rhost">${esc(r.site || _host(r.url))}</span>
       </div>
