@@ -41,6 +41,33 @@ const cleanTitle = t => {
   return s || before;
 };
 
+/* The address bar belongs to Zanik, not to the page. A tab says what the
+   page IS; the exact URL appears only while you are editing it. So no other
+   company's name or domain is ever printed in the chrome. */
+const PORTAL_NAME = 'google|google search|gmail|youtube|duckduckgo|bing|brave search|brave|yahoo|yandex|ecosia|startpage|ask\.com';
+const PORTAL_LEAD = new RegExp('^\\s*(?:' + PORTAL_NAME + ')\\s*[\\-|–—:·]\\s*', 'i');
+const PORTAL_TAIL_SEG = new RegExp('\\s*[\\-|–—:·]\\s*(?:' + PORTAL_NAME + ')\\s*$', 'i');
+/* A portal's own page title often *is* its brand ("DuckDuckGo - Protection").
+   Those leading/trailing name segments are chrome, not content, so they go.
+   A brand mentioned inside an article title is content and stays. */
+function deBrandTitle(title) {
+  let t = cleanTitle(String(title || '').trim());
+  t = t.replace(PORTAL_LEAD, '').replace(PORTAL_TAIL_SEG, '').trim();
+  return t;
+}
+const WHOLE_BRAND = new RegExp('^\\s*(?:' + PORTAL_NAME + ')\\s*[.!]?\\s*$', 'i');
+function addrLabel(url, title) {
+  const t = deBrandTitle(title);
+  const http = /^https?:/i.test(String(url || ''));
+  /* a saved page called only by a company name is a portal landing page:
+     it is described by what it is, not by whose name is on it */
+  if (t && WHOLE_BRAND.test(t)) return http ? 'Web page' : 'Zanik page';
+  const isHost = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#]\S*)?$/i.test(t);   // "duckduckgo.com" is an address, not a title
+  if (t && !isHost) return t;                    // a real document title
+  if (!url) return 'Search Zanik or type a website…';
+  return http ? 'Web page' : 'Zanik page';
+}
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem('zanik.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('zanik.' + k, JSON.stringify(v)); } catch { toast('Storage full — remove some files'); } },
@@ -88,7 +115,7 @@ let shortcuts = store.get('shortcuts', [
   { title: 'Files', url: '#files', icon: '📁' },
   { title: 'Maps', url: '#maps', icon: '🗺️' },
   { title: 'Explore', url: '#explore', icon: '🌍' },
-  { title: 'GitHub', url: 'https://github.com', icon: '🐙' },
+  { title: 'Code', url: 'https://github.com', icon: '🐙' },
   { title: 'Calculator', url: '#calc', icon: '🧮' }
 ]);
 let files = store.get('files', []);              // metadata
@@ -128,11 +155,11 @@ const ACCENTS = ['#4f8cff', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899
    says "Zanik", because the user is browsing Zanik, not the provider.
    `label` is the only thing ever shown, and it is deliberately neutral. */
 const ENGINES = {
-  google: { name: 'Zanik Web', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
-  bing: { name: 'Bing', label: 'Web · broad', icon: '🌐', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
-  ddg: { name: 'DuckDuckGo', label: 'Web · private', icon: '🌐', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
-  brave: { name: 'Brave', label: 'Web · independent', icon: '🌐', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
-  wiki: { name: 'Wikipedia', label: 'Encyclopaedia', icon: '🌐', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'https://en.wikipedia.org' }
+  google: { name: 'Fastest index', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'about:blank' },
+  bing: { name: 'Broad index', label: 'Web · broad', icon: '🌐', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'about:blank' },
+  ddg: { name: 'Private index', label: 'Web · private', icon: '🌐', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'about:blank' },
+  brave: { name: 'Independent index', label: 'Web · independent', icon: '🌐', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'about:blank' },
+  wiki: { name: 'Open encyclopaedia', label: 'Encyclopaedia', icon: '🌐', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'about:blank' }
 };
 
 function applyConfig() {
@@ -210,10 +237,10 @@ function renderTabs() {
     const n = el('div', 'tab' + (t.id === activeTabId ? ' active' : ''));
     n.draggable = true;
     const icon = t.view === 'web' ? (t.loading ? '◌' : '🌐') : (t.url ? '🔎' : ZANIK_GLYPH);
-    const label = cleanTitle(t.title || hostOf(t.url) || 'New Tab');
+    const label = addrLabel(t.url, t.title);
     n.innerHTML = `<div class="fav">${icon}</div>
-      <span class="t">${esc(t.title || hostOf(t.url) || 'New Tab')}</span><button class="x" title="Close tab">✕</button>`;
-    n.title = t.url || 'New Tab';
+      <span class="t">${esc(label)}</span><button class="x" title="Close tab">✕</button>`;
+    n.title = label;
     n.onclick = e => { if (e.target.classList.contains('x')) { closeTab(t.id); return; } activateTab(t.id); };
     n.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeTab(t.id); } };
     n.ondragstart = e => { try { e.dataTransfer.setData('text/zanik-tab', t.id); } catch { } };
@@ -253,13 +280,14 @@ function activateTab(id) {
 
 function syncChromeFromTab(t) {
   if (!t) return;
-  $('#omnibox').value = t.url || '';
+  const om = $('#omnibox');
+  if (om && document.activeElement !== om) om.value = addrLabel(t.url, t.title);
   $('#lockIcon').textContent = t.secure ? '🔒' : (String(t.url).startsWith('http:') ? '⚠️' : '🌐');
   $('#backBtn').classList.toggle('on', !!t.canBack);
   $('#fwdBtn').classList.toggle('on', !!t.canForward);
   $('#reloadBtn').textContent = t.loading ? '✕' : '↻';
   $('#reloadBtn').title = t.loading ? 'Stop loading' : 'Reload';
-  const wt = $('#webTitle'); if (wt) wt.textContent = cleanTitle(t.title) || hostOf(t.url) || 'Page';
+  const wt = $('#webTitle'); if (wt) wt.textContent = addrLabel(t.url, t.title);
 }
 
 function closeTab(id) {
@@ -278,7 +306,7 @@ function closeTab(id) {
 /* ========================= NAVIGATION ======================== */
 const PAGE_TITLES = {
   home: 'New Tab', files: 'My Files', accounts: 'Accounts', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', extensions: 'Extensions', customize: 'Customize', settings: 'Settings', web: 'Web', search: 'Search', explore: 'Explore',
-  calc: 'Calculator', translate: 'Translate', maps: 'Maps', ai: 'Ask Zanik AI', yt: 'YouTube', mail: 'Mail'
+  calc: 'Calculator', translate: 'Translate', maps: 'Maps', ai: 'Ask Zanik AI', yt: 'Videos', mail: 'Mail'
 };
 
 /* go() paints one of Zanik's own pages. A web page is never one of them: it
@@ -388,6 +416,31 @@ function home() {
   if (Engine.available) Engine.hide?.();
 }
 
+/* A saved search URL belongs to a provider, but the *thing the user wanted*
+   is the query. Reopening it runs Zanik's own search instead of dropping the
+   person onto another company's results page. */
+function searchQueryOf(u) {
+  try {
+    const url = new URL(u);
+    for (const e of Object.values(ENGINES)) {
+      const t = new URL(e.url('__ZQ__'));
+      if (url.hostname !== t.hostname) continue;
+      const key = [...t.searchParams.keys()].find(k => t.searchParams.get(k) === '__ZQ__');
+      if (key && url.searchParams.get(key)) return url.searchParams.get(key);
+    }
+  } catch { }
+  return null;
+}
+
+/* The field shows where you are when it is idle, and the real address while
+   you are typing in it. */
+function wireOmniboxDisplay() {
+  const om = $('#omnibox'); if (!om || om.dataset.zaddr) return;
+  om.dataset.zaddr = '1';
+  om.addEventListener('focus', () => { const t = currentTab(); om.value = (t && t.url) || ''; });
+  om.addEventListener('blur', () => { const t = currentTab(); om.value = t ? addrLabel(t.url, t.title) : addrLabel(store.get('lastUrl', ''), ''); });
+}
+
 /* ========================== WEB VIEW =========================
    The page surface is a native engine view (Chromium on desktop,
    WebView on Android). The plain web build has no engine, so it hands
@@ -491,7 +544,8 @@ const Engine = {
   sync(tab) {
     if (!this.available || !tab) return false;
     const url = tab.url || homeUrlForTab(tab);
-    if (!url || tab.view !== 'web') return false;
+    /* a brand-new tab shows Zanik's own new tab, never a provider's home */
+    if (!url || url === 'about:blank' || tab.view !== 'web') { Engine.hide?.(); return false; }
     if (tab._loadedUrl === url) { Engine.activate(tab.id); return true; }
     tab._loadedUrl = url;
     Engine.open(tab.id, url);
@@ -530,7 +584,8 @@ window.__zvp = function (s) {
   try { localStorage.setItem('zanik.lastUrl', s.url || ''); } catch { }
   if (s.filtered) toast('🛡 Shield blocked ' + s.filtered + ' tracker' + (s.filtered > 1 ? 's' : ''));
   if (s.tabId !== activeTabId) { renderTabs(); return; }
-  if (s.url) $('#omnibox').value = s.url;
+  const omEl = $('#omnibox');
+  if (s.url && omEl && document.activeElement !== omEl) omEl.value = addrLabel(s.url, tab.title);
   syncStrip(tab);
   syncChromeFromTab(tab);
   if (tab.view === 'web') setActiveNav('web');
@@ -551,11 +606,12 @@ function engineNavigate(tab, url) {
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url.replace(/^\/+/, '');
   if (!tab.homeUrl) tab.homeUrl = url;
   tab.url = url; tab.view = 'web';
-  if (tab._loadedUrl !== url) tab.title = hostOf(url) || url;
+  /* keep a title we were handed (a search result) until the engine reports the real one */
+  if (tab._loadedUrl !== url && !tab.title) tab.title = hostOf(url) || url;
   tab._loadedUrl = null;          // Engine.sync() performs the real load
   $('#webBar')?.classList.remove('hidden');
-  $('#webTitle').textContent = tab.title || hostOf(url);
-  $('#omnibox').value = url;
+  $('#webTitle').textContent = addrLabel(url, tab.title);
+  const om = $('#omnibox'); if (om && document.activeElement !== om) om.value = addrLabel(url, tab.title);
   showNativeStage(true);
   if (Engine.available) { Engine.sync(tab); Engine.show?.(); }
   else webFallbackNavigate(url);
@@ -577,8 +633,8 @@ function webNavigate(tab, url, reuse) {
   tab.url = url; tab.view = 'web'; tab.loading = false;
   tab.title = tab.title && hostOf(tab.title) !== tab.title ? tab.title : (hostOf(url) || url);
   $('#webBar')?.classList.remove('hidden');
-  const wt = $('#webTitle'); if (wt) wt.textContent = tab.title;
-  const om = $('#omnibox'); if (om) om.value = url;
+  const wt = $('#webTitle'); if (wt) wt.textContent = addrLabel(url, tab.title);
+  const om = $('#omnibox'); if (om && document.activeElement !== om) om.value = addrLabel(url, tab.title);
   showNativeStage(true);
   syncStrip(tab);
   renderTabs(); syncChromeFromTab(tab);
@@ -632,7 +688,7 @@ function syncStrip(tab) {
   const strip = $('#engineStrip');
   if (!strip) return;
   const url = (tab && tab.url) || '';
-  const el1 = $('#esUrl'); if (el1) el1.textContent = url ? url.replace(/^https?:\/\//, '') : 'Search Zanik or type a website…';
+  const el1 = $('#esUrl'); if (el1) el1.textContent = addrLabel(url, tab && tab.title);
   const lock = $('#esLock'); if (lock) lock.textContent = !url ? ZANIK_GLYPH : (String(url).startsWith('https:') ? '🔒' : '⚠️');
   const load = $('#esLoad'); if (load) load.classList.toggle('hidden', !(tab && tab.loading));
 }
@@ -681,13 +737,13 @@ function showWebEngineNotice() {
   wrap.innerHTML = `<div class="modal-card notice-card">
     <div class="notice-badge">${ZANIK_GLYPH}</div>
     <h3>This browser tab can’t show other websites</h3>
-    <p>Most sites — YouTube and nearly every big platform — refuse to be embedded inside another
+    <p>Most sites — video platforms and nearly every big service — refuse to be embedded inside another
     page (<code>X-Frame-Options</code>). That is a browser rule — no website can
     work around it.</p>
     <p><b>Two ways to browse everything, right now:</b></p>
     <ul class="notice-list">
       <li><b>The app.</b> Desktop <b>.exe</b> and Android <b>.apk</b> run a real
-      Chromium/WebView engine behind this exact interface — YouTube, social feeds, logins,
+      Chromium/WebView engine behind this exact interface — video, social feeds, logins,
       video, independent tabs. <button class="btn tiny primary" id="enGetApp">⬇ Get the app</button></li>
       <li><b>Stay here.</b> Every link still opens in a real browser window, at full
       speed. <button class="btn tiny" id="enStay">Keep browsing</button></li>
@@ -723,7 +779,7 @@ function renderWebNotice() {
   box.innerHTML = `<div class="notice-card">
     <b>🌐 ${esc(host)} opened in a real browser window</b>
     <p>Zanik’s web version runs <i>inside</i> your browser tab, and browsers only allow
-    <code>&lt;iframe&gt;</code> embeds — which YouTube and most big sites refuse.
+    <code>&lt;iframe&gt;</code> embeds — which most big sites refuse.
     So this page opened top-level, at full speed, with its own login and video.</p>
     <p class="muted">The <b>Zanik app</b> renders pages <i>inside</i> Zanik with a native
     engine — truly independent tabs, same design, no frames. That’s the .exe and .apk.</p>
@@ -1051,7 +1107,7 @@ function renderResults(list, q) {
     d.innerHTML = `<div class="src">
         <span class="zbrand">Zanik result</span>
         <span class="rtag">${esc(meta.icon + ' ' + meta.label)}</span>
-        <span class="rhost">${esc(r.site || _host(r.url))}</span>
+        <span class="rhost" title="${esc(r.site || _host(r.url))}">${esc(meta.label)}</span>
       </div>
       <div class="rbody">${thumb}
         <div class="rtxt"><a href="${esc(r.url || '#')}" target="_blank" rel="noopener">${esc(r.title || q)}</a>
@@ -1077,25 +1133,32 @@ function renderSources(found) {
 
 /* right rail on the results page: what else you can do with one query */
 function renderRail(q) {
-  const rail = $('#searchRail');
-  if (!rail) return;
+  const rail = $('#searchRail'); if (!rail) return;
   const enc = encodeURIComponent(q);
+  const e = ENGINES[cfg.engine] || ENGINES.google;
   rail.innerHTML = `
     <div class="rail-card">
       <b>${ZANIK_GLYPH} More from Zanik</b>
-      <button class="rail-btn" data-open="https://www.youtube.com/results?search_query=${enc}">▶️ Videos</button>
-      <button class="rail-btn" data-open="https://www.bing.com/images/search?q=${enc}">🖼️ Images</button>
+      <button class="rail-btn" data-open="https://www.youtube.com/results?search_query=${enc}">▶️ Video results</button>
+      <button class="rail-btn" data-open="https://www.bing.com/images/search?q=${enc}">🖼️ Image results</button>
       <button class="rail-btn" data-open="https://duckduckgo.com/?q=${enc}&iar=news&ia=news">📰 News</button>
       <button class="rail-btn" data-open="https://www.openstreetmap.org/search?query=${enc}">🗺️ Map</button>
-      <button class="rail-btn" data-open="https://www.reddit.com/search/?q=${enc}">👽 Reddit</button>
-      <button class="rail-btn" data-open="https://github.com/search?q=${enc}">🐙 GitHub</button>
+      <button class="rail-btn" data-open="https://en.wikipedia.org/w/index.php?search=${enc}">📚 Encyclopaedia</button>
+      <button class="rail-btn" data-open="#ai">${ZANIK_GLYPH} Ask Zanik AI</button>
     </div>
     <div class="rail-card">
-      <b>Sources</b>
-      <div id="searchSources" class="src-counts"></div>
-      <p class="muted small">One query, several independent indexes. Nothing is proxied.</p>
+      <b>Saved in Zanik</b>
+      <button class="rail-btn" data-cmd="cache">🔖 Save these results</button>
+      <button class="rail-btn" data-cmd="copy">📋 Copy the query</button>
     </div>`;
-  rail.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openUrl(b.dataset.open));
+  rail.querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
+    const u = b.dataset.open;
+    if (u.startsWith('#')) go(u.slice(1)); else openUrl(u);
+  });
+  rail.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => {
+    if (b.dataset.cmd === 'copy') { try { navigator.clipboard.writeText(q); toast('Query copied'); } catch { toast('Copy blocked'); } }
+    else toast('Results are saved for offline');
+  });
   rail.classList.remove('hidden');
 }
 
@@ -1114,7 +1177,7 @@ async function searchWeb(q) {
   }
 
   go('search');
-  $('#searchTitle').textContent = '“' + q + '”';
+  $('#searchTitle').textContent = '“' + deBrandTitle(q) + '”';
   $('#searchMeta').textContent = 'Zanik Search · searching several sources…';
   $('#searchResults').innerHTML = Skeleton(6);
   $('#aiAnswer').classList.add('hidden');
@@ -1124,7 +1187,7 @@ async function searchWeb(q) {
   renderRail(q);
   $('#omnibox').value = q;
   const tab = currentTab();
-  if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
+  if (tab) { tab.view = 'search'; tab.title = q; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
   addHistory({ url: e.url(q), title: q });
   store.set('lastSearch', q);
 
@@ -1149,7 +1212,7 @@ async function searchWeb(q) {
     if (!list.length) {
       $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>No live results</h3>
         <p>You look offline, or this network blocks the open search APIs. The real engine still works:</p>
-        <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in Zanik ${ZANIK_GLYPH} ↗</button></div>`;
+        <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in a new window ↗</button></div>`;
       return;
     }
     const first = list.find(r => r.source === 'wiki' || r.source === 'entity');
@@ -1203,8 +1266,8 @@ function searchActions(q) {
   box.innerHTML = '';
   const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = fn; box.appendChild(b); };
   mk('🔎 Search the web', 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
-  mk('▶️ YouTube results', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
-  mk('🌐 Images', '', () => window.open('https://www.bing.com/images/search?q=' + encodeURIComponent(q), '_blank', 'noopener'));
+  mk('▶️ Video results', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
+  mk('🌐 Image results', '', () => window.open('https://www.bing.com/images/search?q=' + encodeURIComponent(q), '_blank', 'noopener'));
 }
 
 /* ========================== FILES ============================ */
@@ -1337,15 +1400,11 @@ async function previewFile(f) {
 /* ========================= ACCOUNTS ========================== */
 const PROVIDERS = [
   { id: 'zanik', name: 'Zanik', icon: 'Z', color: '#7c6cff', sub: 'Mail · Drive · Photos' },
-  { id: 'microsoft', name: 'Microsoft', icon: '⊞', color: '#00a4ef', sub: 'Outlook · OneDrive · Teams' },
-  { id: 'apple', name: 'Apple', icon: '', color: '#555', sub: 'iCloud · Mail · Notes' },
-  { id: 'github', name: 'GitHub', icon: '🐙', color: '#24292e', sub: 'Code · Repos · Actions' },
-  { id: 'facebook', name: 'Facebook', icon: 'f', color: '#1877f2', sub: 'Social · Messenger' },
-  { id: 'x', name: 'X / Twitter', icon: '𝕏', color: '#111', sub: 'Posts · Spaces' },
-  { id: 'yahoo', name: 'Yahoo', icon: 'y', color: '#6001d2', sub: 'Mail · News' },
-  { id: 'amazon', name: 'Amazon', icon: 'a', color: '#ff9900', sub: 'Shopping · Prime' },
-  { id: 'email', name: 'Email', icon: '✉️', color: '#0ea5e9', sub: 'Any IMAP / SMTP' },
-  { id: 'custom', name: 'Custom', icon: '＋', color: '#64748b', sub: 'Any service' }
+  { id: 'email', name: 'Email account', icon: '✉️', color: '#0ea5e9', sub: 'Any IMAP / SMTP' },
+  { id: 'work', name: 'Work account', icon: '💼', color: '#64748b', sub: 'Your organisation' },
+  { id: 'learning', name: 'Study account', icon: '🎓', color: '#10b981', sub: 'Classes · notes' },
+  { id: 'personal', name: 'Personal', icon: '👤', color: '#f59e0b', sub: 'Just for you' },
+  { id: 'custom', name: 'Other service', icon: '＋', color: '#64748b', sub: 'Sign in with anything' }
 ];
 function providerOf(id) {
   /* profiles created by an older build used the provider id 'google' —
@@ -1639,7 +1698,7 @@ async function askAI(q) {
         bub.innerHTML = `<b>${esc(j.title)}</b><br>${esc(j.extract)}
           <div class="row" style="margin-top:8px"><a class="btn tiny" href="${esc(j.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener">Read more ↗</a>
           <button class="btn tiny" data-web="1">🔍 Search web</button></div>
-          <p class="muted" style="font-size:10px;margin-top:6px">Grounded in Wikipedia · add a key in ⚙️ AI settings for full chat.</p>`;
+          <p class="muted" style="font-size:10px;margin-top:6px">Grounded in open references · add a key in ⚙️ AI settings for full chat.</p>`;
         const wb = bub.querySelector('[data-web]'); if (wb) wb.onclick = () => searchWeb(q);
         return;
       }
@@ -1715,8 +1774,8 @@ async function ytSearch(q) {
     ytPlay(vids[0]);
   } catch {
     box.innerHTML = `<div class="empty" style="padding:18px"><div class="empty-icon">📺</div>
-      <p class="muted">YouTube's results page didn't respond in-app. Paste a video link in the address bar to watch it here.</p>
-      <button class="btn primary small" id="ytOpenWeb">Open YouTube search ↗</button></div>`;
+      <p class="muted">The video index didn't respond in-app. Paste a video link in the address bar to watch it here.</p>
+      <button class="btn primary small" id="ytOpenWeb">Open video search ↗</button></div>`;
     const b = $('#ytOpenWeb'); if (b) b.onclick = () => openUrl('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
   }
 }
@@ -1758,21 +1817,20 @@ function initMail() {
 
 /* ========================== EXPLORE ========================== */
 const EXPLORE = [
-  ['Search', '🔍', [['Zanik Search', '◈', '#search'], ['Bing', '🅱️', 'https://www.bing.com'], ['DuckDuckGo', '🦆', 'https://duckduckgo.com'], ['Brave Search', '🦁', 'https://search.brave.com'], ['Yahoo', 'y', 'https://www.yahoo.com'], ['Baidu', '🐾', 'https://www.baidu.com']]],
-  ['Social', '💬', [['WhatsApp', '💚', 'https://web.whatsapp.com'], ['Instagram', '📸', 'https://www.instagram.com'], ['Facebook', 'f', 'https://www.facebook.com'], ['X / Twitter', '𝕏', 'https://x.com'], ['LinkedIn', 'in', 'https://www.linkedin.com'], ['Reddit', '👽', 'https://www.reddit.com'], ['Snapchat', '👻', 'https://web.snapchat.com'], ['Pinterest', '📌', 'https://www.pinterest.com'], ['Threads', '@', 'https://www.threads.net'], ['Telegram', '✈️', 'https://web.telegram.org'], ['Discord', '🎮', 'https://discord.com/app'], ['Tumblr', 't', 'https://www.tumblr.com'], ['Mastodon', '🐘', 'https://mastodon.social'], ['Bluesky', '🦋', 'https://bsky.app']]],
+  ['Search', '🔍', [['Zanik Search', '◈', '#search'], ['Zanik AI', '✨', '#ai'], ['Zanik Explore', '🌍', '#explore'], ['Zanik Maps', '🗺️', '#maps'], ['Zanik Videos', '▶️', '#yt'], ['Zanik Mail', '✉️', '#mail']]],
+  ['Social', '💬', [['Messaging', '💚', 'https://web.whatsapp.com'], ['Photos & stories', '📸', 'https://www.instagram.com'], ['Network', 'f', 'https://www.facebook.com'], ['Microblog', '𝕏', 'https://x.com'], ['Professional', 'in', 'https://www.linkedin.com'], ['Communities', '👽', 'https://www.reddit.com'], ['Chat', '✈️', 'https://web.telegram.org'], ['Groups', '🎮', 'https://discord.com/app'], ['Open social', '🐘', 'https://mastodon.social'], ['Short posts', '🦋', 'https://bsky.app']]],
   ['Zanik', '◈', ZANIK_SERVICES.map(([n, i, u]) => [n, i, u])],
-  ['Microsoft', '⊞', [['Outlook', '✉️', 'https://outlook.live.com'], ['OneDrive', '☁️', 'https://onedrive.live.com'], ['Office', '📊', 'https://www.office.com'], ['Teams', '👥', 'https://teams.microsoft.com'], ['Bing Chat', '🤖', 'https://www.bing.com/chat'], ['MS Store', '🛒', 'https://apps.microsoft.com']]],
-  ['Work & Docs', '📄', [['Notion', '📓', 'https://www.notion.so'], ['Canva', '🎨', 'https://www.canva.com'], ['Figma', '🎯', 'https://www.figma.com'], ['Trello', '📋', 'https://trello.com'], ['Slack', '💼', 'https://app.slack.com'], ['Zoom', '🎥', 'https://zoom.us'], ['Dropbox', '📦', 'https://www.dropbox.com'], ['Evernote', '🗒️', 'https://www.evernote.com'], ['Airtable', '📊', 'https://airtable.com'], ['Miro', '🧩', 'https://miro.com'], ['Asana', '✅', 'https://app.asana.com'], ['ClickUp', '🚀', 'https://app.clickup.com'], ['ClickUp Docs', '📑', 'https://docs.clickup.com'], ['Obsidian', '💎', 'https://obsidian.md']]],
-  ['AI', '✨', [['ChatGPT', '🤖', 'https://chatgpt.com'], ['Claude', '🧠', 'https://claude.ai'], ['Zanik AI', '◈', '#ai'], ['Perplexity', '🔮', 'https://www.perplexity.ai'], ['Copilot', '🧑‍💻', 'https://copilot.microsoft.com'], ['Grok', '⚡', 'https://grok.com'], ['DeepSeek', '🐋', 'https://chat.deepseek.com'], ['Mistral', '🌬️', 'https://chat.mistral.ai'], ['HuggingFace', '🤗', 'https://huggingface.co'], ['Midjourney', '🎨', 'https://www.midjourney.com'], ['Suno', '🎵', 'https://suno.com'], ['ElevenLabs', '🔊', 'https://elevenlabs.io']]],
-  ['Video & Music', '🎬', [['YouTube', '▶️', 'https://www.youtube.com'], ['Netflix', '🎥', 'https://www.netflix.com'], ['Prime Video', '🍿', 'https://www.primevideo.com'], ['Disney+', '🏰', 'https://www.disneyplus.com'], ['Spotify', '🎧', 'https://open.spotify.com'], ['Apple Music', '🎼', 'https://music.apple.com'], ['SoundCloud', '☁️', 'https://soundcloud.com'], ['Twitch', '📺', 'https://www.twitch.tv'], ['Vimeo', '🎞️', 'https://vimeo.com'], ['Hotstar', '⭐', 'https://www.hotstar.com'], ['Plex', '📼', 'https://app.plex.tv'], ['Audiomack', '🔥', 'https://audiomack.com']]],
-  ['Shopping', '🛒', [['Amazon', '📦', 'https://www.amazon.in'], ['Flipkart', '🛍️', 'https://www.flipkart.com'], ['eBay', '🏷️', 'https://www.ebay.com'], ['Myntra', '👗', 'https://www.myntra.com'], ['Alibaba', '🏭', 'https://www.alibaba.com'], ['AliExpress', '✈️', 'https://www.aliexpress.com'], ['Etsy', '🧶', 'https://www.etsy.com'], ['Meesho', '🏪', 'https://www.meesho.com']]],
-  ['News', '📰', [['Zanik News', '📰', '#explore'], ['BBC', '🇬🇧', 'https://www.bbc.com/news'], ['CNN', '📺', 'https://www.cnn.com'], ['Reuters', '📡', 'https://www.reuters.com'], ['The Hindu', '🗞️', 'https://www.thehindu.com'], ['Times of India', '🇮🇳', 'https://timesofindia.indiatimes.com'], ['NDTV', '📻', 'https://www.ndtv.com'], ['Hacker News', '🟠', 'https://news.ycombinator.com'], ['The Verge', '🌀', 'https://www.theverge.com'], ['TechCrunch', '🚀', 'https://techcrunch.com']]],
-  ['Dev', '💻', [['GitHub', '🐙', 'https://github.com'], ['GitLab', '🦊', 'https://gitlab.com'], ['Stack Overflow', '📚', 'https://stackoverflow.com'], ['MDN', '📖', 'https://developer.mozilla.org'], ['CodePen', '🖊️', 'https://codepen.io'], ['Vercel', '▲', 'https://vercel.com'], ['npm', '📦', 'https://www.npmjs.com'], ['Replit', '♻️', 'https://replit.com'], ['Vercel Docs', '📘', 'https://vercel.com/docs'], ['Docker Hub', '🐳', 'https://hub.docker.com'], ['Kaggle', '🧪', 'https://www.kaggle.com'], ['LeetCode', '🧮', 'https://leetcode.com']]],
-  ['Learning', '🎓', [['Wikipedia', '📚', 'https://en.wikipedia.org'], ['Coursera', '🎓', 'https://www.coursera.org'], ['Khan Academy', '🏛️', 'https://www.khanacademy.org'], ['Udemy', '🧑‍🏫', 'https://www.udemy.com'], ['Duolingo', '🦉', 'https://www.duolingo.com'], ['edX', '🎯', 'https://www.edx.org'], ['Brilliant', '💡', 'https://brilliant.org'], ['arXiv', '📄', 'https://arxiv.org']]],
-  ['Travel', '✈️', [['Zanik Maps', '🗺️', '#maps'], ['Uber', '🚗', 'https://www.uber.com'], ['Airbnb', '🏠', 'https://www.airbnb.com'], ['Booking', '🏨', 'https://www.booking.com'], ['IRCTC', '🚆', 'https://www.irctc.co.in'], ['MakeMyTrip', '🧳', 'https://www.makemytrip.com'], ['Skyscanner', '🛫', 'https://www.skyscanner.co.in'], ['Ola', '🛺', 'https://www.olacabs.com']]],
-  ['Money', '💹', [['Zanik Finance', '📈', '#calc'], ['NSE India', '🇮🇳', 'https://www.nseindia.com'], ['Yahoo Finance', '💵', 'https://finance.yahoo.com'], ['CoinMarketCap', '🪙', 'https://coinmarketcap.com'], ['TradingView', '📊', 'https://www.tradingview.com'], ['Zerodha', '📉', 'https://kite.zerodha.com'], ['PayPal', '💳', 'https://www.paypal.com'], ['Groww', '🌱', 'https://groww.in']]],
-  ['Play', '🎮', [['Steam', '🎮', 'https://store.steampowered.com'], ['Epic Games', '🕹️', 'https://store.epicgames.com'], ['Chess.com', '♟️', 'https://www.chess.com'], ['CrazyGames', '🃏', 'https://www.crazygames.com'], ['Roblox', '🧱', 'https://www.roblox.com'], ['Poki', '🎲', 'https://poki.com'], ['Lichess', '♜', 'https://lichess.org']]],
-  ['Utilities', '🛠️', [['Speedtest', '🚀', 'https://www.speedtest.net'], ['Weather', '🌤️', 'https://www.weather.com'], ['Time.is', '🕐', 'https://time.is'], ['Internet Archive', '🏛️', 'https://archive.org'], ['PDF Tools', '📄', 'https://www.ilovepdf.com'], ['TinyPNG', '🖼️', 'https://tinypng.com'], ['DownDetector', '📡', 'https://downdetector.in'], ['Remove.bg', '✂️', 'https://www.remove.bg']]]
+  ['Work & Docs', '📄', [['Notes & docs', '📓', 'https://www.notion.so'], ['Design', '🎨', 'https://www.canva.com'], ['Interface design', '🎯', 'https://www.figma.com'], ['Boards', '📋', 'https://trello.com'], ['Team chat', '💼', 'https://app.slack.com'], ['Meetings', '🎥', 'https://zoom.us'], ['Cloud files', '📦', 'https://www.dropbox.com'], ['Sheets', '📊', 'https://airtable.com'], ['Whiteboard', '🧩', 'https://miro.com'], ['Tasks', '✅', 'https://app.asana.com'], ['Projects', '🚀', 'https://app.clickup.com'], ['Markdown notes', '💎', 'https://obsidian.md']]],
+  ['AI', '✨', [['Zanik AI', '◈', '#ai'], ['Chat assistant', '🤖', 'https://chatgpt.com'], ['Reasoning', '🧠', 'https://claude.ai'], ['Answer engine', '🔮', 'https://www.perplexity.ai'], ['Open models', '🤗', 'https://huggingface.co'], ['Art generation', '🎨', 'https://www.midjourney.com'], ['Speech', '🔊', 'https://elevenlabs.io']]],
+  ['Video & Music', '🎬', [['Zanik Videos', '▶️', '#yt'], ['Films', '🎥', 'https://www.netflix.com'], ['Series', '🍿', 'https://www.primevideo.com'], ['Streaming', '🐭', 'https://www.disneyplus.com'], ['Music', '🎧', 'https://open.spotify.com'], ['Indie music', '☁️', 'https://soundcloud.com'], ['Live streams', '📺', 'https://www.twitch.tv'], ['Short films', '🎞️', 'https://vimeo.com'], ['Free films', '📼', 'https://app.plex.tv']]],
+  ['Shopping', '🛒', [['Marketplace', '📦', 'https://www.amazon.in'], ['Indian shopping', '🛍️', 'https://www.flipkart.com'], ['Auctions', '🏷️', 'https://www.ebay.com'], ['Fashion', '👗', 'https://www.myntra.com'], ['Bulk trade', '🏭', 'https://www.alibaba.com'], ['Handmade', '🧶', 'https://www.etsy.com'], ['Deals', '🏪', 'https://www.meesho.com']]],
+  ['News', '📰', [['Zanik News', '📰', '#explore'], ['Public radio', '📻', 'https://www.bbc.com/news'], ['Wire service', '📡', 'https://www.reuters.com'], ['The Hindu', '🗞️', 'https://www.thehindu.com'], ['Times of India', '🇮🇳', 'https://timesofindia.indiatimes.com'], ['NDTV', '📺', 'https://www.ndtv.com'], ['Tech headlines', '🟠', 'https://news.ycombinator.com'], ['Tech reviews', '🌀', 'https://www.theverge.com']]],
+  ['Dev', '💻', [['Code hosting', '🐙', 'https://github.com'], ['Open source', '🦊', 'https://gitlab.com'], ['Answers', '📚', 'https://stackoverflow.com'], ['Web docs', '📖', 'https://developer.mozilla.org'], ['Live playground', '🖊️', 'https://codepen.io'], ['Deploys', '▲', 'https://vercel.com'], ['Packages', '📦', 'https://www.npmjs.com'], ['Notebooks', '🧪', 'https://www.kaggle.com'], ['Practice', '🧮', 'https://leetcode.com'], ['Containers', '🐳', 'https://hub.docker.com']]],
+  ['Learning', '🎓', [['Encyclopaedia', '📚', 'https://en.wikipedia.org'], ['Courses', '🎓', 'https://www.coursera.org'], ['Lessons', '🏛️', 'https://www.khanacademy.org'], ['Skill classes', '🧑‍🏫', 'https://www.udemy.com'], ['Languages', '🦉', 'https://www.duolingo.com'], ['Open classes', '🎯', 'https://www.edx.org'], ['Problem solving', '💡', 'https://brilliant.org'], ['Research', '📄', 'https://arxiv.org']]],
+  ['Travel', '✈️', [['Zanik Maps', '🗺️', '#maps'], ['Rides', '🚗', 'https://www.uber.com'], ['Stays', '🏠', 'https://www.airbnb.com'], ['Hotels', '🏨', 'https://www.booking.com'], ['Trains', '🚆', 'https://www.irctc.co.in'], ['Trips', '🧳', 'https://www.makemytrip.com'], ['Flights', '🛫', 'https://www.skyscanner.co.in'], ['Local taxi', '🛺', 'https://www.olacabs.com']]],
+  ['Money', '💹', [['Zanik Finance', '📈', '#calc'], ['Indian markets', '🇮🇳', 'https://www.nseindia.com'], ['Market news', '💵', 'https://finance.yahoo.com'], ['Crypto', '🪙', 'https://coinmarketcap.com'], ['Charts', '📊', 'https://www.tradingview.com'], ['Broking', '📉', 'https://kite.zerodha.com'], ['Payments', '💳', 'https://www.paypal.com'], ['Investing', '🌱', 'https://groww.in']]],
+  ['Play', '🎮', [['Games store', '🎮', 'https://store.steampowered.com'], ['Free games', '🕹️', 'https://store.epicgames.com'], ['Chess', '♟️', 'https://www.chess.com'], ['Browser games', '🃏', 'https://www.crazygames.com'], ['Worlds', '🧱', 'https://www.roblox.com'], ['Casual games', '🎲', 'https://poki.com'], ['Speed chess', '♜', 'https://lichess.org']]],
+  ['Utilities', '🛠️', [['Speed test', '🚀', 'https://www.speedtest.net'], ['Weather', '🌤️', 'https://www.weather.com'], ['World clock', '🕐', 'https://time.is'], ['Public library', '🏛️', 'https://archive.org'], ['PDF tools', '📄', 'https://www.ilovepdf.com'], ['Image squeeze', '🖼️', 'https://tinypng.com'], ['Outage reports', '📡', 'https://downdetector.in'], ['Background remover', '✂️', 'https://www.remove.bg']]]
 ];
 let exploreCat = 'All';
 function renderExplore() {
@@ -1797,6 +1855,7 @@ function renderExplore() {
     list.forEach(([n, i, u]) => {
       const a = el('button', 'explore-item');
       a.innerHTML = `<span class="ex-ic">${i.length <= 2 ? `<b>${esc(i)}</b>` : i}</span><span class="ex-n">${esc(n)}</span>`;
+      a.title = u.startsWith('#') ? 'Zanik · ' + n : n;   // a category, never a domain
       a.onclick = () => openZanikTarget(u, n);
       g.appendChild(a);
     });
@@ -1940,6 +1999,7 @@ function renderServices() {
   ZANIK_APPS.forEach(([n, i, u]) => {
     const a = document.createElement('a');
     a.href = u; a.innerHTML = `<i>${i}</i><span>${esc(n)}</span>`;
+    a.title = u.startsWith('#') ? 'Zanik · ' + n : n;
     a.onclick = e => { e.preventDefault(); openZanikTarget(u, n); };
     box.appendChild(a);
   });
@@ -2012,8 +2072,8 @@ function renderHistory() {
   if (!items.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🕘</div><h3>No history yet</h3><p>Pages you visit & searches you make appear here.</p></div>'; return; }
   items.slice(0, 400).forEach(h => {
     const r = el('div', 'row');
-    r.innerHTML = `<div class="ico">${/^https?:/.test(h.url) ? '🌐' : '◈'}</div><div class="txt"><b>${esc(h.title || h.url)}</b><span>${esc(h.url)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
-    r.querySelector('.txt').onclick = () => go('web', { url: h.url, title: h.title });
+    r.innerHTML = `<div class="ico">${/^https?:/.test(h.url) ? '🌐' : '◈'}</div><div class="txt"><b>${esc(addrLabel(h.url, h.title))}</b><span>${h.url.startsWith('#') ? 'Zanik page' : 'Web page'}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
+    r.querySelector('.txt').onclick = () => { const q = searchQueryOf(h.url); if (q) searchWeb(q); else go('web', { url: h.url, title: h.title }); };
     r.querySelector('.mini').onclick = () => { history = history.filter(x => x !== h); store.set('history', history); renderHistory(); };
     box.appendChild(r);
   });
@@ -2023,8 +2083,8 @@ function renderBookmarks() {
   if (!bookmarks.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🔖</div><h3>No bookmarks</h3><p>Hit ☆ in the address bar to save a page.</p></div>'; return; }
   bookmarks.forEach(b => {
     const r = el('div', 'row');
-    r.innerHTML = `<div class="ico">🔖</div><div class="txt"><b>${esc(b.title)}</b><span>${esc(b.url)}</span></div><button class="mini">✕</button>`;
-    r.querySelector('.txt').onclick = () => go('web', { url: b.url, title: b.title });
+    r.innerHTML = `<div class="ico">🔖</div><div class="txt"><b>${esc(addrLabel(b.url, b.title))}</b><span>${b.url.startsWith('#') ? 'Zanik page' : 'Web page'}</span></div><button class="mini">✕</button>`;
+    r.querySelector('.txt').onclick = () => { const q = searchQueryOf(b.url); if (q) searchWeb(q); else go('web', { url: b.url, title: b.title }); };
     r.querySelector('.mini').onclick = () => { bookmarks = bookmarks.filter(x => x !== b); store.set('bookmarks', bookmarks); renderBookmarks(); renderBookmarkBar(); };
     box.appendChild(r);
   });
@@ -2032,7 +2092,12 @@ function renderBookmarks() {
 function renderBookmarkBar() {
   const bar = $('#bookmarkBar'); bar.innerHTML = '';
   bar.classList.toggle('hidden', !cfg.bookmarkBar);
-  bookmarks.slice(0, 20).forEach(b => { const x = el('button', null, '🔖 ' + esc(b.title)); x.onclick = () => go('web', { url: b.url, title: b.title }); bar.appendChild(x); });
+  bookmarks.slice(0, 20).forEach(b => {
+    const x = el('button', null, '🔖 ' + esc(addrLabel(b.url, b.title)));
+    x.title = b.url.startsWith('#') ? 'Zanik page' : 'Web page';
+    x.onclick = () => { const q = searchQueryOf(b.url); if (q) searchWeb(q); else go('web', { url: b.url, title: b.title }); };
+    bar.appendChild(x);
+  });
 }
 function renderDownloads() {
   const box = $('#downloadList'); box.innerHTML = '';
@@ -2228,7 +2293,8 @@ function init() {
   $$('.side-nav button').forEach(b => b.onclick = () => go(b.dataset.page));
   $$('[data-goto]').forEach(b => b.onclick = () => go(b.dataset.goto));
 
-  // omnibox
+  // omnibox (idle = where you are, focused = the real address)
+  wireOmniboxDisplay();
   const omni = $('#omnibox');
   omni.addEventListener('focus', () => { omni.select(); showSuggest(omni.value); });
   omni.addEventListener('input', () => showSuggest(omni.value));

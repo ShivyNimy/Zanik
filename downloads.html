@@ -121,7 +121,7 @@
     <nav class="nav">
       <a href="index.html">Open browser</a>
       <a href="#downloads" class="primary">⬇ Downloads</a>
-      <a href="https://github.com/ShivyNimy/Zanik" target="_blank" rel="noopener">Source ↗</a>
+      <a href="https://github.com/ShivyNimy/Zanik" target="_blank" rel="noopener">Source code ↗</a>
     </nav>
   </header>
 
@@ -149,7 +149,7 @@
     <div class="card">
       <div class="ico">🤖</div>
       <h3>Android — APK</h3>
-      <p>Installable Android browser. Every tab is its own real <b>WebView</b> (Chromium) behind Zanik's UI — YouTube, your webmail, logins and video load natively, with independent tabs, real Back/Forward and downloads.</p>
+      <p>Installable Android browser. Every tab is its own real <b>WebView</b> (Chromium) behind Zanik's UI — video, webmail, logins and feeds load natively, with independent tabs, real Back/Forward and downloads.</p>
       <div class="meta">
         <span id="apkSize">checking…</span><span>Android 6.0+</span><span>arm64 · x86_64</span>
       </div>
@@ -162,7 +162,7 @@
     <div class="card">
       <div class="ico">🪟</div>
       <h3>Windows — EXE</h3>
-      <p>Portable .exe — double-click and browse, no install. Real Chromium behind Zanik's chrome: one renderer per tab, so YouTube, your inbox and any site load natively with their own history and logins.</p>
+      <p>Portable .exe — double-click and browse, no install. Real Chromium behind Zanik's chrome: one renderer per tab, so video, your inbox and any site load natively with their own history and logins.</p>
       <div class="meta">
         <span id="exeSize">checking…</span><span>Windows 10 / 11</span><span class="ok">x64</span>
       </div>
@@ -179,17 +179,17 @@
       <div class="meta"><span id="linuxSize">AppImage</span><span class="ok">x86_64</span><span>Any distro</span></div>
       <div class="row">
         <a class="btn" id="linuxBtn" href="downloads/desktop/Zanik-1.0.0-linux-x86_64.AppImage" download>⬇ Download .AppImage</a>
-        <a class="btn ghost small" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Build status ↗</a>
+        <a class="btn ghost small" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Release builds ↗</a>
       </div>
     </div>
 
     <div class="card">
       <div class="ico">🍎</div>
       <h3>macOS — App</h3>
-      <p>macOS package for Apple Silicon and Intel. Built from the same desktop shell.</p>
+      <p>macOS package for modern Macs (M-series and Intel). Built from the same desktop shell.</p>
       <div class="meta"><span>arm64 · x64</span><span>macOS 11+</span></div>
       <div class="row">
-        <a class="btn" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Build on GitHub ↗</a>
+        <a class="btn" href="https://github.com/ShivyNimy/Zanik/actions" target="_blank" rel="noopener">Get the build ↗</a>
       </div>
     </div>
 
@@ -329,7 +329,7 @@
       (apk ? 'APK' : 'no APK') + ' · ' + (exe ? 'EXE' : 'no EXE') +
       ' · built ' + new Date(info.built).toLocaleString();
   } catch (e) {
-    document.getElementById('buildState').textContent = 'native builds publish automatically from GitHub Actions';
+    document.getElementById('buildState').textContent = 'native builds publish automatically from CI';
   }
 })();
 </script>

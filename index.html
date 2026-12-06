@@ -94,7 +94,7 @@
         <button data-page="translate"><span>🌐</span><label>Translate</label></button>
         <button data-page="maps"><span>🗺️</span><label>Maps</label></button>
         <button data-page="ai"><span>✨</span><label>Ask AI</label></button>
-        <button data-page="yt"><span>▶️</span><label>YouTube</label></button>
+        <button data-page="yt"><span>▶️</span><label>Videos</label></button>
         <button data-page="mail"><span>✉️</span><label>Mail</label></button>
         <button data-page="customize"><span>🎨</span><label>Customize</label></button>
         <button data-page="settings"><span>⚙️</span><label>Settings</label></button>
@@ -168,7 +168,7 @@
       <!-- ACCOUNTS -->
       <section id="page-accounts" class="page">
         <div class="page-head">
-          <div><h2>👤 Accounts</h2><p>Your <b>Zanik Account</b>, plus Microsoft, Apple, GitHub &amp; any service. Switch profiles, keep bookmarks &amp; files together.</p></div>
+          <div><h2>👤 Accounts</h2><p>Your <b>Zanik Account</b> plus any other service. Switch profiles, keep bookmarks &amp; files together.</p></div>
           <button class="btn primary" id="addAccountBtn">＋ Add account</button>
         </div>
         <div class="providers" id="providers"></div>
@@ -263,7 +263,7 @@
             <h3>🏷 Your name on home</h3>
             <input id="customName" placeholder="e.g. Good evening, Aarav">
             <h3>🔗 Custom shortcuts</h3>
-            <form id="shortcutForm"><input id="scTitle" placeholder="Title (e.g. ChatGPT)"><input id="scUrl" placeholder="URL (e.g. chatgpt.com)"><button class="btn primary full">Add shortcut</button></form>
+            <form id="shortcutForm"><input id="scTitle" placeholder="Title (e.g. Project board)"><input id="scUrl" placeholder="URL or #files / #ai / #mail"><button class="btn primary full">Add shortcut</button></form>
           </div>
         </div>
       </section>
@@ -367,7 +367,7 @@
           <button class="btn" id="aiSettingsBtn">⚙️ AI settings</button></div>
         <div class="tool chat-tool">
           <div class="chat-thread" id="chatThread">
-            <div class="msg bot"><div class="bubble">Hey! I'm Zanik AI. I can answer questions, do maths, summarise Wikipedia, convert units, tell you the weather — try <b>“explain black holes simply”</b> or <b>“117*43”</b>.<br><span class="muted" style="font-size:11px">Add an OpenAI-compatible key in ⚙️ AI settings for full GPT-style chat.</span></div></div>
+            <div class="msg bot"><div class="bubble">Hey! I'm Zanik AI. I can answer questions, do maths, summarise references, convert units, tell you the weather — try <b>“explain black holes simply”</b> or <b>“117*43”</b>.<br><span class="muted" style="font-size:11px">Add a compatible model key in ⚙️ AI settings for full chat.</span></div></div>
           </div>
           <form class="chat-compose" id="chatForm">
             <input id="chatInput" placeholder="Ask anything…" autocomplete="off">
@@ -376,9 +376,9 @@
         </div>
         <div id="aiSettings" class="panel hidden" style="max-width:520px;margin-top:12px">
           <h3>Bring your own model</h3>
-          <p class="muted">Any OpenAI-compatible endpoint works (OpenAI, OpenRouter, Groq, Ollama…). The key is stored only in this browser.</p>
+          <p class="muted">Any compatible chat endpoint works — a hosted API, your own server or a local model. The key is stored only in this browser.</p>
           <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">Endpoint URL
-            <input id="aiBase" placeholder="https://api.openai.com/v1" style="width:100%"></label>
+            <input id="aiBase" placeholder="https://your-endpoint.example/v1" style="width:100%"></label>
           <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">API key
             <input id="aiKey" type="password" placeholder="sk-…" style="width:100%"></label>
           <label class="row-check" style="flex-direction:column;align-items:stretch;gap:6px">Model
@@ -389,13 +389,13 @@
 
       <!-- MAIL -->
       <section id="page-mail" class="page">
-        <div class="page-head"><div><h2>✉️ Mail</h2><p>Zanik Mail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">✉️ Compose</button></div>
+        <div class="page-head"><div><h2>✉️ Mail</h2><p>Zanik Mail plus any inbox — work, personal or private — in one place.</p></div><button class="btn primary" id="mailOpenBtn">✉️ Compose</button></div>
         <div class="tool mail-tool">
           <div class="mail-side">
             <button class="mail-provider" data-mail="#compose"><b style="color:#8b5cf6">Z</b> Zanik Mail<span>›</span></button>
-            <button class="mail-provider" data-mail="https://outlook.live.com/mail/0/"><b style="color:#00a4ef">⊞</b> Outlook<span>›</span></button>
-            <button class="mail-provider" data-mail="https://mail.yahoo.com/"><b style="color:#6001d2">y</b> Yahoo Mail<span>›</span></button>
-            <button class="mail-provider" data-mail="https://proton.me/mail"><b style="color:#6d4aff">◈</b> Proton<span>›</span></button>
+            <button class="mail-provider" data-mail="https://outlook.live.com/mail/0/"><b style="color:#00a4ef">⊞</b> Work inbox<span>›</span></button>
+            <button class="mail-provider" data-mail="https://mail.yahoo.com/"><b style="color:#6001d2">◉</b> Personal inbox<span>›</span></button>
+            <button class="mail-provider" data-mail="https://proton.me/mail"><b style="color:#6d4aff">◈</b> Private inbox<span>›</span></button>
             <hr>
             <p class="muted" style="font-size:11px">Zanik Mail composes right here and hands the message to your default mail app. Other inboxes block embedding, so they open in a real browser tab.</p>
           </div>
@@ -405,14 +405,14 @@
             <label class="mc-label">Subject<input id="mailSubject" placeholder="Subject"></label>
             <textarea id="mailBody" rows="6" placeholder="Write your message…"></textarea>
             <button class="btn primary" id="mailSend">✉️ Send with your mail app</button>
-            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Zanik Mail, Outlook, Apple Mail, anything.</p>
+            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with any mail app.</p>
           </div>
         </div>
       </section>
 
       <!-- YOUTUBE -->
       <section id="page-yt" class="page">
-        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Search videos — played inside Zanik in the app, opened for real in a browser tab.</p></div>
+        <div class="page-head"><div><h2>▶️ Videos</h2><p>Search videos — played inside Zanik in the app, opened for real in a browser tab.</p></div>
           <div class="search-mini"><span>🔍</span><input id="ytSearch" placeholder="Search videos…"></div></div>
         <div id="ytNotice" class="yt-notice hidden">
           <b>▶️ Videos in the browser tab</b>
@@ -425,7 +425,7 @@
         <div class="tool yt-tool">
           <div class="yt-main">
             <div class="yt-player-wrap"><div id="ytPlayer" class="yt-player"></div></div>
-            <div class="yt-meta" id="ytMeta"><b>Pick a video</b><p class="muted">Search above, or open any YouTube link from the omnibox.</p></div>
+            <div class="yt-meta" id="ytMeta"><b>Pick a video</b><p class="muted">Search above, or paste any video link into the address bar.</p></div>
           </div>
           <div class="yt-side">
             <div class="yt-list-head"><b>Results</b><span class="muted" id="ytCount"></span></div>
@@ -505,7 +505,7 @@
       <div><kbd>?</kbd><span>This help</span></div>
     </div></div></div>
 
-  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Zanik/Microsoft) via provider SDKs for production sync.</p></div></div>
+  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth via a provider SDK when you want cloud sync.</p></div></div>
 </div>
 <script src="app.js"></script>
 </body>
