@@ -6,13 +6,27 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(resolve(root, f), 'utf8');
+const readBin = f => readFileSync(resolve(root, f));   // binary: fonts, images
 
 let html = read('index.html');
 const css = read('style.css');
 const js = read('app.js');
 
+// the bundled brand font travels inside the file too (no network, no FOUT)
+const font500 = readBin('assets/fonts/zanik-sans-500.woff2');
+const font600 = readBin('assets/fonts/zanik-sans-600.woff2');
+const inlineFonts = c => c
+  .split("url('assets/fonts/zanik-sans-500.woff2')").join(`url(data:font/woff2;base64,${font500.toString('base64')})`)
+  .split("url('assets/fonts/zanik-sans-600.woff2')").join(`url(data:font/woff2;base64,${font600.toString('base64')})`);
+
+// the branded backdrop travels inside the file as well
+const wallJpg = readBin('assets/zanik-wall.jpg');
+const wallData = 'data:image/jpeg;base64,' + Buffer.from(wallJpg).toString('base64');
+const inlineWall = t => t.split('assets/zanik-wall.jpg').join(wallData);
+const jsInlined = inlineWall(js);
+
 // inline the stylesheet
-html = html.replace(/<link rel="stylesheet" href="style\.css">/, () => `<style>\n${css}\n</style>`);
+html = html.replace(/<link rel="stylesheet" href="style\.css">/, () => `<style>\n${inlineWall(inlineFonts(css))}\n</style>`);
 
 // the Zanik mark travels inside the file (no external fetches)
 const markSvg = read('assets/zanik-mark.svg');
@@ -20,7 +34,7 @@ const markData = 'data:image/svg+xml;base64,' + Buffer.from(markSvg).toString('b
 html = html.split('assets/zanik-mark.svg').join(markData);
 
 // inline the app (use a replacer function — `$$` in code would corrupt a plain replacement string)
-html = html.replace(/<script src="app\.js"><\/script>/, () => `<script>\n${js.split('assets/zanik-mark.svg').join(markData)}\n</script>`);
+html = html.replace(/<script src="app\.js"><\/script>/, () => `<script>\n${inlineWall(js.split('assets/zanik-mark.svg').join(markData))}\n</script>`);
 
 // icon as a data URI (no external files needed)
 const iconSvg = read('icon.svg');

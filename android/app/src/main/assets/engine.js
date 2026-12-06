@@ -1,7 +1,7 @@
 /* =====================================================================
    ZANIK ANDROID ENGINE BRIDGE
    The Java shell owns one real WebView per tab (Android System WebView =
-   Chromium), so Google, YouTube and every other site render natively —
+   Chromium), so YouTube and every other site render natively —
    the same way a desktop browser renders them. There is no iframe.
 
    This file only translates the Zanik UI's engine API into calls on the

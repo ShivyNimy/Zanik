@@ -20,10 +20,14 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="description" content="Zanik — the beast browser. Light, fast, fully customizable. Files, accounts, search & everything in one place.">
 <title>Zanik — Beast Browser (standalone)</title>
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY4Y2ZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhiNWNmNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9IjUwJSIgY3k9IjMwJSIgcj0iNzAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9Ii4yOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIgZmlsbD0idXJsKCNnbG93KSIvPgogIDxwYXRoIGQ9Ik0yODYgOTYgTDE2OCAyODggaDc4IGwtMjAgMTI4IDEyMi0yMDZoLTgyeiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* ===================== ZANIK · BEAST BROWSER — STYLES ===================== */
 *{box-sizing:border-box;margin:0;padding:0}
+/* ---------- Zanik Sans (bundled, offline) ---------- */
+@font-face{font-family:'Zanik Sans';font-style:normal;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}
+@font-face{font-family:'Zanik Sans';font-style:normal;font-weight:600;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}
 :root{
   --accent:#4f8cff; --accent2:#8b5cf6;
   --bg:#0b0f1a; --bg2:#111726; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.075);
@@ -1019,6 +1023,131 @@ body.zen .engine-strip{display:none!important}
   .search-rail{display:none}
 }
 
+/* ============================================================
+   v5 — ZANIK HOME · one wordmark, one search field, nothing else
+   A quiet, centred landing page: the brand, the field, three ways
+   in. Everything else lives in the sidebar.
+   ============================================================ */
+.zhome{
+  position:relative; max-width:720px; margin:0 auto;
+  padding:clamp(38px,13vh,132px) 0 40px; text-align:center;
+}
+/* the wordmark: the product name, set like a logo (no icon next to it) */
+.zhome .logo-big{
+  display:inline-block; font-family:'Zanik Sans',var(--font);
+  font-size:clamp(56px,10.4vw,92px); font-weight:600; line-height:1;
+  letter-spacing:-.045em; padding-bottom:.08em;
+  background:linear-gradient(112deg,
+    color-mix(in srgb,var(--text) 96%,#fff) 10%,
+    color-mix(in srgb,var(--accent) 82%,var(--text)) 55%,
+    color-mix(in srgb,var(--accent2) 88%,var(--text)) 96%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 20px 44px color-mix(in srgb,var(--accent) 20%,transparent));
+}
+.zhome .logo-big span{color:inherit;-webkit-text-fill-color:inherit}
+
+/* app launcher row — tiny squares, like a services grid */
+.zservices{
+  display:flex; justify-content:center; flex-wrap:wrap; gap:8px;
+  margin:26px auto 30px; max-width:520px;
+}
+.zservices a{
+  width:56px; display:flex; flex-direction:column; align-items:center; gap:7px;
+  font-size:10.5px; color:var(--muted); text-decoration:none;
+  transition:transform .16s ease, color .16s ease;
+}
+.zservices a i{
+  width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+  font-size:19px; font-style:normal;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--hair);
+  box-shadow:0 10px 24px -20px #000, inset 0 1px 0 rgba(255,255,255,.06);
+}
+.zservices a:hover{transform:translateY(-3px); color:var(--text)}
+.zservices a:hover i{border-color:color-mix(in srgb,var(--accent) 55%,var(--hair));
+  box-shadow:0 16px 30px -22px var(--accent)}
+
+/* the search field: pill, hairline, focus ring — the only loud thing on screen */
+.zsearch{
+  display:flex; align-items:center; gap:10px;
+  height:54px; max-width:640px; margin:0 auto;
+  padding:0 7px 0 20px; border-radius:99px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--hair);
+  box-shadow:0 22px 54px -38px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  transition:box-shadow .2s ease, border-color .2s ease, background .2s ease;
+}
+.zsearch:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--hair))}
+.zsearch:focus-within{
+  background:color-mix(in srgb,var(--bg2) 94%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 66%,var(--border));
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent),
+             0 28px 64px -42px var(--accent);
+}
+.zsearch .zs-ico{display:grid; place-items:center; color:var(--muted); flex:none}
+.zsearch input{
+  flex:1; min-width:0; background:none; border:0; outline:0;
+  font-size:16.5px; padding:0; color:var(--text);
+}
+.zsearch input::placeholder{color:color-mix(in srgb,var(--muted) 88%,transparent)}
+.zsearch .zs-mic{
+  flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  color:var(--muted); background:none; border:0; transition:.15s;
+}
+.zsearch .zs-mic:hover{color:var(--text); background:var(--panel2)}
+.zsearch .zs-go{
+  flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
+  color:#fff; border:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 10px 22px -12px var(--accent);
+  transition:transform .15s ease, filter .15s ease;
+}
+.zsearch .zs-go:hover{transform:scale(1.05); filter:brightness(1.06)}
+
+/* two calm buttons under the field */
+.zbuttons{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:20px 0 0}
+.zbtn{
+  padding:9px 18px; border-radius:10px; font-size:12.5px; color:var(--text);
+  background:var(--panel); border:1px solid var(--hair); transition:.15s;
+}
+.zbtn:hover{background:var(--panel2); border-color:color-mix(in srgb,var(--accent) 45%,var(--hair)); transform:translateY(-1px)}
+
+/* shortcuts sit further down, quieter, and label on top like an app grid */
+.zhome .shortcuts{margin-top:clamp(30px,7vh,64px); gap:14px}
+.zhome .shortcut{width:76px; font-size:11px}
+.zhome .shortcut .sq{
+  width:48px; height:48px; border-radius:15px; font-size:20px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+}
+.zhome .quick-chips{margin-top:16px}
+
+@media(max-width:760px){
+  .zhome{padding-top:clamp(24px,7vh,56px)}
+  .zhome .logo-big{font-size:clamp(48px,15vw,64px)}
+  .zservices{gap:6px; margin:20px auto 22px; max-width:100%}
+  .zservices a{width:52px; font-size:9.5px}
+  .zservices a i{width:38px; height:38px; border-radius:11px; font-size:17px}
+  .zsearch{height:50px; padding:0 6px 0 16px}
+  .zsearch input{font-size:16px}
+  .zsearch .zs-go{width:38px;height:38px}
+  .zhome .shortcuts{margin-top:28px}
+}
+/* light mode: the field is paper, the wordmark just gets a hair darker */
+html[data-mode="light"] .zsearch{background:#fff; box-shadow:0 14px 34px -26px rgba(15,23,42,.5)}
+html[data-mode="light"] .zservices a i{background:#fff}
+html[data-mode="light"] .zbtn{background:#fff}
+
+/* ---------- the mark: transparent image, no gradient behind it ---------- */
+.logo{background:none!important;box-shadow:none!important;padding:0;width:30px;height:30px}
+.logo img{width:30px;height:30px;border-radius:9px;display:block}
+.logo .zglyph{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));font-size:16px;color:#fff}
+.brand-text b{text-transform:lowercase;letter-spacing:-.02em;font-size:16px;font-weight:600;font-family:'Zanik Sans',var(--font)}
+.brand-text span{font-size:7.5px;letter-spacing:.2em;text-transform:uppercase}
+.zhome .logo-big{text-transform:lowercase}
+.zbrand-lockup{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}
+
 </style>
 </head>
 <body>
@@ -1027,7 +1156,7 @@ body.zen .engine-strip{display:none!important}
   <header id="chrome">
     <div class="chrome-top">
       <div class="brand" title="Zanik Browser">
-        <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY4Y2ZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzdjNmNmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4YjVjZjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6ZykiLz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6cykiLz4KICA8cGF0aCBkPSJNMzkuNiAxMi41IDIzLjQgMzQuMmg3LjdsLTUuNiAxNy4zIDE2LjYtMjIuNGgtOC4yeiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K" alt="Zanik" width="18" height="18" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
+        <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="Zanik" width="18" height="18" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
         <div class="brand-text"><b>ZANIK</b><span>BEAST BROWSER</span></div>
       </div>
       <div id="tabs" role="tablist"></div>
@@ -1080,7 +1209,7 @@ body.zen .engine-strip{display:none!important}
     </div>
     <!-- app builds: the page owns the whole window, Zanik keeps this slim strip -->
     <div id="engineStrip" class="engine-strip">
-      <img class="es-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY4Y2ZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzdjNmNmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4YjVjZjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6ZykiLz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6cykiLz4KICA8cGF0aCBkPSJNMzkuNiAxMi41IDIzLjQgMzQuMmg3LjdsLTUuNiAxNy4zIDE2LjYtMjIuNGgtOC4yeiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K" alt="Zanik" width="20" height="20" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
+      <img class="es-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="Zanik" width="20" height="20" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
       <span class="es-lock" id="esLock">🔒</span>
       <span class="es-url" id="esUrl">Search Zanik or type a website…</span>
       <span class="es-load hidden" id="esLoad">◌</span>
@@ -1120,7 +1249,7 @@ body.zen .engine-strip{display:none!important}
         <button class="btn tiny" data-goto="files">Manage files →</button>
       </div>
       <div class="side-card accent-card">
-        <b>⚡ Beast Mode</b>
+        <b>◈ Beast Mode</b>
         <p>Ultra-light. No trackers. Works on any device.</p>
         <label class="switch"><input type="checkbox" id="beastToggle" checked><span></span> Turbo speed</label>
       </div>
@@ -1130,19 +1259,29 @@ body.zen .engine-strip{display:none!important}
     <main id="main">
       <!-- HOME / NEWTAB -->
       <section id="page-home" class="page active">
-        <div class="hero">
-          <h1 class="logo-big">Zanik<span>.</span></h1>
-          <p class="tagline">One bar. Every site. Nothing in the way.</p>
-          <form class="search-box" id="searchForm">
-            <span class="sb-ico">🔍</span>
-            <input id="searchInput" placeholder="Search the web or type a website…" autocomplete="off" spellcheck="false">
-            <button type="submit" class="btn primary" id="homeGoBtn">Go</button>
+        <div class="hero zhome">
+          <h1 class="logo-big" aria-label="Zanik">Zanik</h1>
+          <div class="zservices" id="zServices" aria-label="Zanik apps"></div>
+
+          <form class="zsearch" id="searchForm" role="search">
+            <span class="zs-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m15.6 15.6 4.6 4.6"/></svg>
+            </span>
+            <input id="searchInput" placeholder="Search Zanik or type a URL" autocomplete="off" spellcheck="false" aria-label="Search Zanik">
+            <button type="button" class="zs-mic" id="homeMicBtn" title="Search by voice" aria-label="Search by voice">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.6" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.9V21M8.6 21h6.8"/></svg>
+            </button>
+            <button type="submit" class="zs-go" id="homeGoBtn" title="Search (Enter)" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m15.6 15.6 4.6 4.6"/></svg>
+            </button>
           </form>
-          <div class="home-actions">
-            <button class="btn ghost" id="aiBtn">✨ Ask AI</button>
-            <button class="btn ghost" id="homeCalcBtn" title="Calculator">🧮 Calculator</button>
-            <button class="btn ghost" id="homeYtBtn">▶️ YouTube</button>
+
+          <div class="zbuttons">
+            <button class="zbtn" id="aiBtn">Zanik AI</button>
+            <button class="zbtn" id="homeCalcBtn" title="Calculator">Calculator</button>
+            <button class="zbtn" id="homeYtBtn">Videos</button>
           </div>
+
           <div class="shortcuts" id="shortcuts"></div>
         </div>
       </section>
@@ -1171,7 +1310,7 @@ body.zen .engine-strip{display:none!important}
       <!-- ACCOUNTS -->
       <section id="page-accounts" class="page">
         <div class="page-head">
-          <div><h2>👤 Accounts</h2><p>Add <b>Google, Microsoft, Apple, GitHub</b> &amp; any account. Switch profiles, sync bookmarks &amp; files.</p></div>
+          <div><h2>👤 Accounts</h2><p>Your <b>Zanik Account</b>, plus Microsoft, Apple, GitHub &amp; any service. Switch profiles, keep bookmarks &amp; files together.</p></div>
           <button class="btn primary" id="addAccountBtn">＋ Add account</button>
         </div>
         <div class="providers" id="providers"></div>
@@ -1183,7 +1322,7 @@ body.zen .engine-strip{display:none!important}
           <div class="modal-card">
             <button class="modal-x" data-close>✕</button>
             <div class="modal-logo" id="modalLogo">G</div>
-            <h3 id="modalTitle">Sign in with Google</h3>
+            <h3 id="modalTitle">Sign in to Zanik</h3>
             <p class="muted">Demo sign-in. Enter any name &amp; email to create a local profile.</p>
             <form id="accountForm">
               <label>Display name<input id="accName" required placeholder="e.g. Aarav Sharma"></label>
@@ -1281,7 +1420,7 @@ body.zen .engine-strip{display:none!important}
             <label class="row-check"><input type="checkbox" id="setHistory" checked> Save history</label>
             <label class="row-check"><input type="checkbox" id="setSync" checked> Sync across devices</label>
             <label class="row-check"><input type="checkbox" id="setCookies"> Allow third-party cookies</label>
-            <h3>⚡ Performance</h3>
+            <h3>◈ Performance</h3>
             <label class="row-check"><input type="checkbox" id="setSaver"> Data saver (block images)</label>
             <label class="row-check"><input type="checkbox" id="setAnim" checked> Smooth animations</label>
             <label class="row-check"><input type="checkbox" id="setPreload" checked> Preload top sites</label>
@@ -1392,15 +1531,15 @@ body.zen .engine-strip{display:none!important}
 
       <!-- MAIL -->
       <section id="page-mail" class="page">
-        <div class="page-head"><div><h2>✉️ Mail</h2><p>Your Gmail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">Open webmail ↗</button></div>
+        <div class="page-head"><div><h2>✉️ Mail</h2><p>Zanik Mail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">✉️ Compose</button></div>
         <div class="tool mail-tool">
           <div class="mail-side">
-            <button class="mail-provider" data-mail="https://mail.google.com/mail/u/0/"><b style="color:#ea4335">G</b> Gmail<span>›</span></button>
+            <button class="mail-provider" data-mail="#compose"><b style="color:#8b5cf6">Z</b> Zanik Mail<span>›</span></button>
             <button class="mail-provider" data-mail="https://outlook.live.com/mail/0/"><b style="color:#00a4ef">⊞</b> Outlook<span>›</span></button>
             <button class="mail-provider" data-mail="https://mail.yahoo.com/"><b style="color:#6001d2">y</b> Yahoo Mail<span>›</span></button>
             <button class="mail-provider" data-mail="https://proton.me/mail"><b style="color:#6d4aff">◈</b> Proton<span>›</span></button>
             <hr>
-            <p class="muted" style="font-size:11px">Webmail providers block embedding, so these open in a real browser tab. The compose box below works with any <code>mailto:</code> handler.</p>
+            <p class="muted" style="font-size:11px">Zanik Mail composes right here and hands the message to your default mail app. Other inboxes block embedding, so they open in a real browser tab.</p>
           </div>
           <div class="mail-main">
             <h3 style="font-size:14px;margin-bottom:8px">Quick compose</h3>
@@ -1408,7 +1547,7 @@ body.zen .engine-strip{display:none!important}
             <label class="mc-label">Subject<input id="mailSubject" placeholder="Subject"></label>
             <textarea id="mailBody" rows="6" placeholder="Write your message…"></textarea>
             <button class="btn primary" id="mailSend">✉️ Send with your mail app</button>
-            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Gmail, Outlook, Apple Mail, anything.</p>
+            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Zanik Mail, Outlook, Apple Mail, anything.</p>
           </div>
         </div>
       </section>
@@ -1441,7 +1580,7 @@ body.zen .engine-strip{display:none!important}
       <section id="page-search" class="page wide-page">
         <div class="search-head">
           <div class="search-brand">
-            <img class="zmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY4Y2ZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzdjNmNmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4YjVjZjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6ZykiLz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6cykiLz4KICA8cGF0aCBkPSJNMzkuNiAxMi41IDIzLjQgMzQuMmg3LjdsLTUuNiAxNy4zIDE2LjYtMjIuNGgtOC4yeiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K" alt="" width="34" height="34" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
+            <img class="zmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="" width="34" height="34" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
             <div class="sb-titles"><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
           </div>
           <form class="search-inline" id="searchForm2">
@@ -1509,7 +1648,7 @@ body.zen .engine-strip{display:none!important}
       <div><kbd>?</kbd><span>This help</span></div>
     </div></div></div>
 
-  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>⚡ Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Google/Microsoft) via provider SDKs for production sync.</p></div></div>
+  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==" alt="" width="18" height="18" style="vertical-align:-3px;border-radius:5px;margin-right:6px" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Zanik/Microsoft) via provider SDKs for production sync.</p></div></div>
 </div>
 <script>
 /* ============================================================
@@ -1521,8 +1660,8 @@ body.zen .engine-strip{display:none!important}
 /* --------------------------- Zanik brand ---------------------------
    The product is Zanik. Whatever provider actually answers a query, the
    interface never borrows its name or logo. */
-const ZANIK_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY4Y2ZmIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzdjNmNmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4YjVjZjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjMwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6ZykiLz4KICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCN6cykiLz4KICA8cGF0aCBkPSJNMzkuNiAxMi41IDIzLjQgMzQuMmg3LjdsLTUuNiAxNy4zIDE2LjYtMjIuNGgtOC4yeiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K';
-const ZANIK_GLYPH = '⚡';
+const ZANIK_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlphbmlrIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iemciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNiIgeTE9IjMiIHgyPSI1OCIgeTI9IjYxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNEY4Q0ZGIi8+PHN0b3Agb2Zmc2V0PSIuNTIiIHN0b3AtY29sb3I9IiM2RjdERkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4QjVDRjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InpsIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjY0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9Ii4yNiIvPjxzdG9wIG9mZnNldD0iLjYyIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3pnKSIvPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE3IiBmaWxsPSJ1cmwoI3psKSIvPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2LjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgPHBhdGggZD0iTTE5LjYgMjEuNCBINDUuNCBMMTguNiA0My40IEg0NC45Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjM4LjQiIHk9IjQwLjQiIHdpZHRoPSI2LjUiIGhlaWdodD0iNi41IiByeD0iMS4yIiBmaWxsPSIjZmZkMTY2Ii8+Cjwvc3ZnPg==';
+const ZANIK_GLYPH = '◈';
 /* if the mark can't load (offline first paint, blocked image), the glyph takes
    its place — the layout never breaks and Zanik is still Zanik. */
 function zanikMarkFailed(img) {
@@ -1585,7 +1724,7 @@ async function idbDel(key) { const d = await db(); return new Promise((res) => {
 /* ----------------------------- state ---------------------------- */
 const DEFAULT_CFG = {
   accent: '#4f8cff', accent2: '#8b5cf6', theme: 'midnight', mode: 'dark', density: 'comfortable',
-  font: 16, wallpaper: 'aurora', wallCustom: '', customCss: '', customName: '',
+  font: 16, wallpaper: 'zanik', wallCustom: '', customCss: '', customName: '',
   engine: 'google', anim: true, showWidgets: {}, bookmarkBar: true
 };
 let cfg = Object.assign({}, DEFAULT_CFG, store.get('cfg', {}));
@@ -1596,14 +1735,14 @@ let bookmarks = store.get('bookmarks', []);
 let downloads = store.get('downloads', []);
 let todos = store.get('todos', []);
 let shortcuts = store.get('shortcuts', [
-  { title: 'Google', url: 'https://www.google.com', icon: '🔍' },
-  { title: 'YouTube', url: 'https://www.youtube.com', icon: '▶️' },
-  { title: 'Gmail', url: 'https://mail.google.com', icon: '✉️' },
-  { title: 'Drive', url: 'https://drive.google.com', icon: '📦' },
+  { title: 'Zanik AI', url: '#ai', icon: '✨' },
+  { title: 'Videos', url: '#yt', icon: '▶️' },
+  { title: 'Mail', url: '#mail', icon: '✉️' },
+  { title: 'Files', url: '#files', icon: '📁' },
+  { title: 'Maps', url: '#maps', icon: '🗺️' },
+  { title: 'Explore', url: '#explore', icon: '🌍' },
   { title: 'GitHub', url: 'https://github.com', icon: '🐙' },
-  { title: 'X', url: 'https://x.com', icon: '✖️' },
-  { title: 'Reddit', url: 'https://reddit.com', icon: '👽' },
-  { title: 'Maps', url: 'https://maps.google.com', icon: '🗺️' }
+  { title: 'Calculator', url: '#calc', icon: '🧮' }
 ]);
 let files = store.get('files', []);              // metadata
 let extensions = store.get('extensions', null);
@@ -1627,6 +1766,8 @@ const THEMES = {
   paper: { a: '#2563eb', b: '#7c3aed', bg: '#f6f7fb', bg2: '#ffffff', label: 'Paper' }
 };
 const WALLS = {
+  /* the branded default: the Zanik wordmark, blurred into the backdrop */
+  zanik: 'url(data:image/jpeg;base64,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) center/cover no-repeat, radial-gradient(900px 520px at 50% 0%, rgba(79,140,255,.30), transparent 62%), linear-gradient(160deg,#0b0f1a,#080b12)',
   aurora: 'radial-gradient(1200px 600px at 15% -10%, rgba(79,140,255,.30), transparent 60%), radial-gradient(900px 500px at 110% 10%, rgba(139,92,246,.28), transparent 55%), radial-gradient(800px 700px at 50% 120%, rgba(16,185,129,.18), transparent 60%), linear-gradient(160deg,#0b0f1a,#0a0d16 60%,#080b12)',
   mesh: 'radial-gradient(700px 500px at 0% 0%, #1d4ed8 0%, transparent 60%), radial-gradient(700px 600px at 100% 0%, #7c3aed 0%, transparent 55%), radial-gradient(900px 700px at 50% 100%, #0f766e 0%, transparent 60%), #05070c',
   glow: 'radial-gradient(1000px 500px at 50% -20%, rgba(236,72,153,.35), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(59,130,246,.30), transparent 60%), #06070d',
@@ -1640,7 +1781,7 @@ const ACCENTS = ['#4f8cff', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899
    says "Zanik", because the user is browsing Zanik, not the provider.
    `label` is the only thing ever shown, and it is deliberately neutral. */
 const ENGINES = {
-  google: { name: 'Google', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
+  google: { name: 'Zanik Web', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
   bing: { name: 'Bing', label: 'Web · broad', icon: '🌐', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
   ddg: { name: 'DuckDuckGo', label: 'Web · private', icon: '🌐', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
   brave: { name: 'Brave', label: 'Web · independent', icon: '🌐', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
@@ -1661,7 +1802,7 @@ function applyConfig() {
   r.dataset.density = cfg.density || 'comfortable';
   r.dataset.anim = cfg.anim ? 'on' : 'off';
   const light = r.dataset.mode === 'light';
-  const isDefault = !cfg.wallpaper || cfg.wallpaper === 'aurora';
+  const isDefault = !cfg.wallpaper || cfg.wallpaper === 'aurora' || cfg.wallpaper === 'zanik';
   if (cfg.wallCustom) r.style.setProperty('--wall', cfg.wallCustom);
   else if (light && isDefault) r.style.removeProperty('--wall');   // CSS light default
   else r.style.setProperty('--wall', WALLS[cfg.wallpaper] || WALLS.aurora);
@@ -1721,7 +1862,7 @@ function renderTabs() {
   tabs.forEach(t => {
     const n = el('div', 'tab' + (t.id === activeTabId ? ' active' : ''));
     n.draggable = true;
-    const icon = t.view === 'web' ? (t.loading ? '◌' : '🌐') : (t.url ? '🔎' : '⚡');
+    const icon = t.view === 'web' ? (t.loading ? '◌' : '🌐') : (t.url ? '🔎' : ZANIK_GLYPH);
     const label = cleanTitle(t.title || hostOf(t.url) || 'New Tab');
     n.innerHTML = `<div class="fav">${icon}</div>
       <span class="t">${esc(t.title || hostOf(t.url) || 'New Tab')}</span><button class="x" title="Close tab">✕</button>`;
@@ -1951,6 +2092,10 @@ function openUrl(input, opts = {}) {
   let url = String(input || '').trim();
   if (!url) return;
   if (/^mailto:|^tel:/i.test(url)) { try { location.href = url; } catch { } toast('Opening your mail app…'); return; }
+  /* a #page link is one of Zanik's own screens */
+  if (/^#(home|files|accounts|history|bookmarks|downloads|extensions|explore|customize|settings|calc|translate|maps|ai|mail|yt)$/.test(url)) {
+    go(url.slice(1)); return;
+  }
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
     if (looksLikeUrl(url)) url = 'https://' + url;
     else {
@@ -2049,7 +2194,7 @@ window.__zvp = function (s) {
 /* what a brand-new tab points at */
 function homeUrlForTab(tab) {
   if (tab && tab.homeUrl) return tab.homeUrl;
-  return cfg.engine === 'google' ? 'https://www.google.com/' : (ENGINES[cfg.engine] || ENGINES.google).home;
+  return (ENGINES[cfg.engine] || ENGINES.google).home;
 }
 
 /* Navigate a tab to a URL through the native engine */
@@ -2187,15 +2332,15 @@ function showWebEngineNotice() {
   const wrap = el('div', 'modal');
   wrap.id = 'engineNotice';
   wrap.innerHTML = `<div class="modal-card notice-card">
-    <div class="notice-badge">⚡</div>
+    <div class="notice-badge"><img src="${ZANIK_MARK}" alt="" width="26" height="26" style="border-radius:8px;display:block" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
     <h3>This browser tab can’t show other websites</h3>
-    <p>Google, YouTube and almost every site refuse to be embedded inside another
+    <p>Most sites — YouTube and nearly every big platform — refuse to be embedded inside another
     page (<code>X-Frame-Options</code>). That is a browser rule — no website can
     work around it.</p>
     <p><b>Two ways to browse everything, right now:</b></p>
     <ul class="notice-list">
       <li><b>The app.</b> Desktop <b>.exe</b> and Android <b>.apk</b> run a real
-      Chromium/WebView engine behind this exact interface — YouTube, Google, logins,
+      Chromium/WebView engine behind this exact interface — YouTube, social feeds, logins,
       video, independent tabs. <button class="btn tiny primary" id="enGetApp">⬇ Get the app</button></li>
       <li><b>Stay here.</b> Every link still opens in a real browser window, at full
       speed. <button class="btn tiny" id="enStay">Keep browsing</button></li>
@@ -2231,7 +2376,7 @@ function renderWebNotice() {
   box.innerHTML = `<div class="notice-card">
     <b>🌐 ${esc(host)} opened in a real browser window</b>
     <p>Zanik’s web version runs <i>inside</i> your browser tab, and browsers only allow
-    <code>&lt;iframe&gt;</code> embeds — which Google, YouTube and most sites refuse.
+    <code>&lt;iframe&gt;</code> embeds — which YouTube and most big sites refuse.
     So this page opened top-level, at full speed, with its own login and video.</p>
     <p class="muted">The <b>Zanik app</b> renders pages <i>inside</i> Zanik with a native
     engine — truly independent tabs, same design, no frames. That’s the .exe and .apk.</p>
@@ -2399,7 +2544,7 @@ const SRC = {
   entity: { label: 'facts', icon: '🧠' },
   news: { label: 'news', icon: '📰' },
   world: { label: 'world', icon: '🌍' },
-  answer: { label: 'answer', icon: '⚡' }
+  answer: { label: 'answer', icon: '◈' }
 };
 
 const _host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -2593,8 +2738,8 @@ function renderRail(q) {
       <b>${ZANIK_GLYPH} More from Zanik</b>
       <button class="rail-btn" data-open="https://www.youtube.com/results?search_query=${enc}">▶️ Videos</button>
       <button class="rail-btn" data-open="https://www.bing.com/images/search?q=${enc}">🖼️ Images</button>
-      <button class="rail-btn" data-open="https://www.google.com/search?q=${enc}&tbm=nws">📰 News</button>
-      <button class="rail-btn" data-open="https://www.google.com/maps/search/${enc}">🗺️ Map</button>
+      <button class="rail-btn" data-open="https://duckduckgo.com/?q=${enc}&iar=news&ia=news">📰 News</button>
+      <button class="rail-btn" data-open="https://www.openstreetmap.org/search?query=${enc}">🗺️ Map</button>
       <button class="rail-btn" data-open="https://www.reddit.com/search/?q=${enc}">👽 Reddit</button>
       <button class="rail-btn" data-open="https://github.com/search?q=${enc}">🐙 GitHub</button>
     </div>
@@ -2844,7 +2989,7 @@ async function previewFile(f) {
 
 /* ========================= ACCOUNTS ========================== */
 const PROVIDERS = [
-  { id: 'google', name: 'Google', icon: 'G', color: '#ea4335', sub: 'Gmail · Drive · Photos' },
+  { id: 'zanik', name: 'Zanik', icon: 'Z', color: '#7c6cff', sub: 'Mail · Drive · Photos' },
   { id: 'microsoft', name: 'Microsoft', icon: '⊞', color: '#00a4ef', sub: 'Outlook · OneDrive · Teams' },
   { id: 'apple', name: 'Apple', icon: '', color: '#555', sub: 'iCloud · Mail · Notes' },
   { id: 'github', name: 'GitHub', icon: '🐙', color: '#24292e', sub: 'Code · Repos · Actions' },
@@ -2855,7 +3000,12 @@ const PROVIDERS = [
   { id: 'email', name: 'Email', icon: '✉️', color: '#0ea5e9', sub: 'Any IMAP / SMTP' },
   { id: 'custom', name: 'Custom', icon: '＋', color: '#64748b', sub: 'Any service' }
 ];
-function providerOf(id) { return PROVIDERS.find(p => p.id === id) || PROVIDERS[9]; }
+function providerOf(id) {
+  /* profiles created by an older build used the provider id 'google' —
+     they keep working, and they read as a Zanik account now. */
+  const key = id === 'google' ? 'zanik' : id;
+  return PROVIDERS.find(p => p.id === key) || PROVIDERS[9];
+}
 
 function renderAccounts() {
   const box = $('#providers'); box.innerHTML = '';
@@ -2924,13 +3074,18 @@ function renderChromeProfile() {
 }
 
 
-const GOOGLE_SERVICES = [
-  ['Search', '🔍', 'https://google.com'], ['Gmail', '✉️', 'https://mail.google.com'], ['Drive', '📦', 'https://drive.google.com'],
-  ['YouTube', '▶️', 'https://youtube.com'], ['Maps', '🗺️', 'https://maps.google.com'], ['Photos', '🖼️', 'https://photos.google.com'],
-  ['Docs', '📄', 'https://docs.google.com'], ['Sheets', '📊', 'https://sheets.google.com'], ['Slides', '📽️', 'https://slides.google.com'],
-  ['Calendar', '📅', 'https://calendar.google.com'], ['Meet', '🎥', 'https://meet.google.com'], ['Translate', '🌐', 'https://translate.google.com'],
-  ['News', '📰', 'https://news.google.com'], ['Play', '🎬', 'https://play.google.com'], ['Keep', '🗒️', 'https://keep.google.com'],
-  ['Gemini', '✨', 'https://gemini.google.com'], ['Earth', '🌍', 'https://earth.google.com'], ['Chat', '💬', 'https://chat.google.com']
+const ZANIK_SERVICES = [
+  ['Search', '🔍', '#home'], ['Zanik AI', '✨', '#ai'], ['Mail', '✉️', '#mail'], ['Drive', '📦', '#files'],
+  ['Videos', '▶️', '#yt'], ['Maps', '🗺️', '#maps'], ['Photos', '🖼️', '#files'], ['Notes', '🗒️', '#customize'],
+  ['Docs', '📄', '#files'], ['Sheets', '📊', '#calc'], ['Slides', '📽️', '#files'], ['Calendar', '📅', '#home'],
+  ['Translate', '🌐', '#translate'], ['News', '📰', '#explore'], ['Play', '🎬', '#yt'], ['Keep', '🧷', '#customize'],
+  ['Explore', '🌍', '#explore'], ['Saved', '🔖', '#bookmarks'], ['History', '🕘', '#history'], ['Downloads', '⬇', '#downloads']
+];
+/* The four squares that sit above the search field on the home page. */
+const ZANIK_APPS = [
+  ['Zanik AI', '✨', '#ai'], ['Drive', '📦', '#files'], ['Mail', '✉️', '#mail'],
+  ['Videos', '▶️', '#yt'], ['Maps', '🗺️', '#maps'], ['Photos', '🖼️', '#files'],
+  ['Explore', '🌍', '#explore'], ['Settings', '⚙️', '#settings']
 ];
 /* ===================== 🧮 CALCULATOR (real, offline) ===================== */
 let calcExpr = '', calcAns = 0, calcHist = store.get('calcHist', []);
@@ -3081,7 +3236,7 @@ function mapShow(p) {
   const html = `<div class="map-detail"><b>${esc(p.label || p.name || 'Location')}</b>
       <span class="muted">${esc((p.name || '').slice(0, 90))}</span>
       <div class="row" style="margin-top:8px">
-        <a class="btn tiny" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">🚗 Directions</a>
+        <a class="btn tiny" target="_blank" rel="noopener" href="https://www.openstreetmap.org/directions?to=${p.lat},${p.lon}">🚗 Directions</a>
         <a class="btn tiny" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=15/${p.lat}/${p.lon}">🗺 Full map</a>
         <button class="btn tiny" id="mapCopy">📋 Copy coords</button></div></div>`;
   if (old) old.outerHTML = html; else $('#mapsInfo').insertAdjacentHTML('beforeend', html);
@@ -3241,8 +3396,11 @@ function ytPlay(v) {
 /* ===================== ✉️ MAIL ===================== */
 function initMail() {
   if (initMail._on) return; initMail._on = true;
-  $$('.mail-provider').forEach(b => b.onclick = () => openUrl(b.dataset.mail));
-  $('#mailOpenBtn').onclick = () => openUrl('https://mail.google.com');
+  $$('.mail-provider').forEach(b => b.onclick = () => {
+    if (b.dataset.mail === '#compose') { $('#mailTo').focus(); $('#mailBody').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    openUrl(b.dataset.mail);
+  });
+  $('#mailOpenBtn').onclick = () => { $('#mailTo').focus(); $('#mailBody').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('#mailSend').onclick = () => {
     const to = $('#mailTo').value.trim(), sub = $('#mailSubject').value, body = $('#mailBody').value;
     if (!to) { toast('Add a recipient first'); $('#mailTo').focus(); return; }
@@ -3253,19 +3411,19 @@ function initMail() {
 
 /* ========================== EXPLORE ========================== */
 const EXPLORE = [
-  ['Search', '🔍', [['Google', '🔍', 'https://www.google.com'], ['Bing', '🅱️', 'https://www.bing.com'], ['DuckDuckGo', '🦆', 'https://duckduckgo.com'], ['Brave Search', '🦁', 'https://search.brave.com'], ['Yahoo', 'y', 'https://www.yahoo.com'], ['Baidu', '🐾', 'https://www.baidu.com']]],
+  ['Search', '🔍', [['Zanik Search', '◈', '#search'], ['Bing', '🅱️', 'https://www.bing.com'], ['DuckDuckGo', '🦆', 'https://duckduckgo.com'], ['Brave Search', '🦁', 'https://search.brave.com'], ['Yahoo', 'y', 'https://www.yahoo.com'], ['Baidu', '🐾', 'https://www.baidu.com']]],
   ['Social', '💬', [['WhatsApp', '💚', 'https://web.whatsapp.com'], ['Instagram', '📸', 'https://www.instagram.com'], ['Facebook', 'f', 'https://www.facebook.com'], ['X / Twitter', '𝕏', 'https://x.com'], ['LinkedIn', 'in', 'https://www.linkedin.com'], ['Reddit', '👽', 'https://www.reddit.com'], ['Snapchat', '👻', 'https://web.snapchat.com'], ['Pinterest', '📌', 'https://www.pinterest.com'], ['Threads', '@', 'https://www.threads.net'], ['Telegram', '✈️', 'https://web.telegram.org'], ['Discord', '🎮', 'https://discord.com/app'], ['Tumblr', 't', 'https://www.tumblr.com'], ['Mastodon', '🐘', 'https://mastodon.social'], ['Bluesky', '🦋', 'https://bsky.app']]],
-  ['Google', '🔎', GOOGLE_SERVICES.map(([n, i, u]) => [n, i, u])],
+  ['Zanik', '◈', ZANIK_SERVICES.map(([n, i, u]) => [n, i, u])],
   ['Microsoft', '⊞', [['Outlook', '✉️', 'https://outlook.live.com'], ['OneDrive', '☁️', 'https://onedrive.live.com'], ['Office', '📊', 'https://www.office.com'], ['Teams', '👥', 'https://teams.microsoft.com'], ['Bing Chat', '🤖', 'https://www.bing.com/chat'], ['MS Store', '🛒', 'https://apps.microsoft.com']]],
   ['Work & Docs', '📄', [['Notion', '📓', 'https://www.notion.so'], ['Canva', '🎨', 'https://www.canva.com'], ['Figma', '🎯', 'https://www.figma.com'], ['Trello', '📋', 'https://trello.com'], ['Slack', '💼', 'https://app.slack.com'], ['Zoom', '🎥', 'https://zoom.us'], ['Dropbox', '📦', 'https://www.dropbox.com'], ['Evernote', '🗒️', 'https://www.evernote.com'], ['Airtable', '📊', 'https://airtable.com'], ['Miro', '🧩', 'https://miro.com'], ['Asana', '✅', 'https://app.asana.com'], ['ClickUp', '🚀', 'https://app.clickup.com'], ['ClickUp Docs', '📑', 'https://docs.clickup.com'], ['Obsidian', '💎', 'https://obsidian.md']]],
-  ['AI', '✨', [['ChatGPT', '🤖', 'https://chatgpt.com'], ['Claude', '🧠', 'https://claude.ai'], ['Gemini', '♊', 'https://gemini.google.com'], ['Perplexity', '🔮', 'https://www.perplexity.ai'], ['Copilot', '🧑‍💻', 'https://copilot.microsoft.com'], ['Grok', '⚡', 'https://grok.com'], ['DeepSeek', '🐋', 'https://chat.deepseek.com'], ['Mistral', '🌬️', 'https://chat.mistral.ai'], ['HuggingFace', '🤗', 'https://huggingface.co'], ['Midjourney', '🎨', 'https://www.midjourney.com'], ['Suno', '🎵', 'https://suno.com'], ['ElevenLabs', '🔊', 'https://elevenlabs.io']]],
+  ['AI', '✨', [['ChatGPT', '🤖', 'https://chatgpt.com'], ['Claude', '🧠', 'https://claude.ai'], ['Zanik AI', '◈', '#ai'], ['Perplexity', '🔮', 'https://www.perplexity.ai'], ['Copilot', '🧑‍💻', 'https://copilot.microsoft.com'], ['Grok', '⚡', 'https://grok.com'], ['DeepSeek', '🐋', 'https://chat.deepseek.com'], ['Mistral', '🌬️', 'https://chat.mistral.ai'], ['HuggingFace', '🤗', 'https://huggingface.co'], ['Midjourney', '🎨', 'https://www.midjourney.com'], ['Suno', '🎵', 'https://suno.com'], ['ElevenLabs', '🔊', 'https://elevenlabs.io']]],
   ['Video & Music', '🎬', [['YouTube', '▶️', 'https://www.youtube.com'], ['Netflix', '🎥', 'https://www.netflix.com'], ['Prime Video', '🍿', 'https://www.primevideo.com'], ['Disney+', '🏰', 'https://www.disneyplus.com'], ['Spotify', '🎧', 'https://open.spotify.com'], ['Apple Music', '🎼', 'https://music.apple.com'], ['SoundCloud', '☁️', 'https://soundcloud.com'], ['Twitch', '📺', 'https://www.twitch.tv'], ['Vimeo', '🎞️', 'https://vimeo.com'], ['Hotstar', '⭐', 'https://www.hotstar.com'], ['Plex', '📼', 'https://app.plex.tv'], ['Audiomack', '🔥', 'https://audiomack.com']]],
   ['Shopping', '🛒', [['Amazon', '📦', 'https://www.amazon.in'], ['Flipkart', '🛍️', 'https://www.flipkart.com'], ['eBay', '🏷️', 'https://www.ebay.com'], ['Myntra', '👗', 'https://www.myntra.com'], ['Alibaba', '🏭', 'https://www.alibaba.com'], ['AliExpress', '✈️', 'https://www.aliexpress.com'], ['Etsy', '🧶', 'https://www.etsy.com'], ['Meesho', '🏪', 'https://www.meesho.com']]],
-  ['News', '📰', [['Google News', '📰', 'https://news.google.com'], ['BBC', '🇬🇧', 'https://www.bbc.com/news'], ['CNN', '📺', 'https://www.cnn.com'], ['Reuters', '📡', 'https://www.reuters.com'], ['The Hindu', '🗞️', 'https://www.thehindu.com'], ['Times of India', '🇮🇳', 'https://timesofindia.indiatimes.com'], ['NDTV', '📻', 'https://www.ndtv.com'], ['Hacker News', '🟠', 'https://news.ycombinator.com'], ['The Verge', '🌀', 'https://www.theverge.com'], ['TechCrunch', '🚀', 'https://techcrunch.com']]],
+  ['News', '📰', [['Zanik News', '📰', '#explore'], ['BBC', '🇬🇧', 'https://www.bbc.com/news'], ['CNN', '📺', 'https://www.cnn.com'], ['Reuters', '📡', 'https://www.reuters.com'], ['The Hindu', '🗞️', 'https://www.thehindu.com'], ['Times of India', '🇮🇳', 'https://timesofindia.indiatimes.com'], ['NDTV', '📻', 'https://www.ndtv.com'], ['Hacker News', '🟠', 'https://news.ycombinator.com'], ['The Verge', '🌀', 'https://www.theverge.com'], ['TechCrunch', '🚀', 'https://techcrunch.com']]],
   ['Dev', '💻', [['GitHub', '🐙', 'https://github.com'], ['GitLab', '🦊', 'https://gitlab.com'], ['Stack Overflow', '📚', 'https://stackoverflow.com'], ['MDN', '📖', 'https://developer.mozilla.org'], ['CodePen', '🖊️', 'https://codepen.io'], ['Vercel', '▲', 'https://vercel.com'], ['npm', '📦', 'https://www.npmjs.com'], ['Replit', '♻️', 'https://replit.com'], ['Vercel Docs', '📘', 'https://vercel.com/docs'], ['Docker Hub', '🐳', 'https://hub.docker.com'], ['Kaggle', '🧪', 'https://www.kaggle.com'], ['LeetCode', '🧮', 'https://leetcode.com']]],
-  ['Learning', '🎓', [['Wikipedia', '📚', 'https://en.wikipedia.org'], ['Coursera', '🎓', 'https://www.coursera.org'], ['Khan Academy', '🏛️', 'https://www.khanacademy.org'], ['Udemy', '🧑‍🏫', 'https://www.udemy.com'], ['Duolingo', '🦉', 'https://www.duolingo.com'], ['edX', '🎯', 'https://www.edx.org'], ['Brilliant', '💡', 'https://brilliant.org'], ['Google Scholar', '🎓', 'https://scholar.google.com'], ['arXiv', '📄', 'https://arxiv.org']]],
-  ['Travel', '✈️', [['Google Maps', '🗺️', 'https://maps.google.com'], ['Uber', '🚗', 'https://www.uber.com'], ['Airbnb', '🏠', 'https://www.airbnb.com'], ['Booking', '🏨', 'https://www.booking.com'], ['IRCTC', '🚆', 'https://www.irctc.co.in'], ['MakeMyTrip', '🧳', 'https://www.makemytrip.com'], ['Skyscanner', '🛫', 'https://www.skyscanner.co.in'], ['Ola', '🛺', 'https://www.olacabs.com']]],
-  ['Money', '💹', [['Google Finance', '📈', 'https://www.google.com/finance'], ['NSE India', '🇮🇳', 'https://www.nseindia.com'], ['Yahoo Finance', '💵', 'https://finance.yahoo.com'], ['CoinMarketCap', '🪙', 'https://coinmarketcap.com'], ['TradingView', '📊', 'https://www.tradingview.com'], ['Zerodha', '📉', 'https://kite.zerodha.com'], ['PayPal', '💳', 'https://www.paypal.com'], ['Groww', '🌱', 'https://groww.in']]],
+  ['Learning', '🎓', [['Wikipedia', '📚', 'https://en.wikipedia.org'], ['Coursera', '🎓', 'https://www.coursera.org'], ['Khan Academy', '🏛️', 'https://www.khanacademy.org'], ['Udemy', '🧑‍🏫', 'https://www.udemy.com'], ['Duolingo', '🦉', 'https://www.duolingo.com'], ['edX', '🎯', 'https://www.edx.org'], ['Brilliant', '💡', 'https://brilliant.org'], ['arXiv', '📄', 'https://arxiv.org']]],
+  ['Travel', '✈️', [['Zanik Maps', '🗺️', '#maps'], ['Uber', '🚗', 'https://www.uber.com'], ['Airbnb', '🏠', 'https://www.airbnb.com'], ['Booking', '🏨', 'https://www.booking.com'], ['IRCTC', '🚆', 'https://www.irctc.co.in'], ['MakeMyTrip', '🧳', 'https://www.makemytrip.com'], ['Skyscanner', '🛫', 'https://www.skyscanner.co.in'], ['Ola', '🛺', 'https://www.olacabs.com']]],
+  ['Money', '💹', [['Zanik Finance', '📈', '#calc'], ['NSE India', '🇮🇳', 'https://www.nseindia.com'], ['Yahoo Finance', '💵', 'https://finance.yahoo.com'], ['CoinMarketCap', '🪙', 'https://coinmarketcap.com'], ['TradingView', '📊', 'https://www.tradingview.com'], ['Zerodha', '📉', 'https://kite.zerodha.com'], ['PayPal', '💳', 'https://www.paypal.com'], ['Groww', '🌱', 'https://groww.in']]],
   ['Play', '🎮', [['Steam', '🎮', 'https://store.steampowered.com'], ['Epic Games', '🕹️', 'https://store.epicgames.com'], ['Chess.com', '♟️', 'https://www.chess.com'], ['CrazyGames', '🃏', 'https://www.crazygames.com'], ['Roblox', '🧱', 'https://www.roblox.com'], ['Poki', '🎲', 'https://poki.com'], ['Lichess', '♜', 'https://lichess.org']]],
   ['Utilities', '🛠️', [['Speedtest', '🚀', 'https://www.speedtest.net'], ['Weather', '🌤️', 'https://www.weather.com'], ['Time.is', '🕐', 'https://time.is'], ['Internet Archive', '🏛️', 'https://archive.org'], ['PDF Tools', '📄', 'https://www.ilovepdf.com'], ['TinyPNG', '🖼️', 'https://tinypng.com'], ['DownDetector', '📡', 'https://downdetector.in'], ['Remove.bg', '✂️', 'https://www.remove.bg']]]
 ];
@@ -3292,7 +3450,7 @@ function renderExplore() {
     list.forEach(([n, i, u]) => {
       const a = el('button', 'explore-item');
       a.innerHTML = `<span class="ex-ic">${i.length <= 2 ? `<b>${esc(i)}</b>` : i}</span><span class="ex-n">${esc(n)}</span>`;
-      a.onclick = () => go('web', { url: u, title: n });
+      a.onclick = () => openZanikTarget(u, n);
       g.appendChild(a);
     });
     wrap.appendChild(g); grid.appendChild(wrap);
@@ -3330,7 +3488,7 @@ function renderCustomize() {
   if (wt) {
     const rows = [
       ['bookmarkBar', '🔖 Bookmarks bar under the tabs'],
-      ['homeShortcuts', '⚡ Show my shortcuts on the home screen']
+      ['homeShortcuts', '◈ Show my shortcuts on the home screen']
     ];
     rows.forEach(([key, label]) => {
       const on = key === 'bookmarkBar' ? !!cfg.bookmarkBar : cfg[key] !== false;
@@ -3429,14 +3587,20 @@ function renderTrending() {
   TRENDING.forEach(t => { const b = el('button', null, '# ' + t); b.onclick = () => searchWeb(t); c.appendChild(b); });
 }
 function renderServices() {
-  if (!$('#services')) return;
-  const box = $('#services'); box.innerHTML = '';
-  GOOGLE_SERVICES.forEach(([n, i, u]) => {
+  const box = $('#zServices');
+  if (!box) return;
+  box.innerHTML = '';
+  ZANIK_APPS.forEach(([n, i, u]) => {
     const a = document.createElement('a');
-    a.href = u; a.innerHTML = `<span>${i}</span><span>${n}</span>`;
-    a.onclick = e => { e.preventDefault(); go('web', { url: u, title: n }); };
+    a.href = u; a.innerHTML = `<i>${i}</i><span>${esc(n)}</span>`;
+    a.onclick = e => { e.preventDefault(); openZanikTarget(u, n); };
     box.appendChild(a);
   });
+}
+/* a start-page tile is a Zanik page (#files, #ai…) or a real site. */
+function openZanikTarget(u, title) {
+  if (u.startsWith('#')) go(u.slice(1));
+  else go('web', { url: u, title });
 }
 /* the two home toggles in Customize */
 function refreshHomeExtras() {
@@ -3451,8 +3615,8 @@ function renderShortcuts() {
   shortcuts.forEach((s, i) => {
     const d = el('div', 'shortcut');
     d.innerHTML = `<button class="del" title="Remove">✕</button><button class="sq">${/^https?:/.test(s.icon || '') ? `<img src="${s.icon}" style="width:24px;height:24px;border-radius:6px">` : (s.icon || '🔗')}</button><label>${esc(s.title)}</label>`;
-    d.querySelector('.sq').onclick = () => go('web', { url: s.url, title: s.title });
-    d.querySelector('label').onclick = () => go('web', { url: s.url, title: s.title });
+    d.querySelector('.sq').onclick = () => openZanikTarget(s.url, s.title);
+    d.querySelector('label').onclick = () => openZanikTarget(s.url, s.title);
     d.querySelector('.del').onclick = () => { shortcuts.splice(i, 1); store.set('shortcuts', shortcuts); renderShortcuts(); };
     box.appendChild(d);
   });
@@ -3501,7 +3665,7 @@ function renderHistory() {
   if (!items.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🕘</div><h3>No history yet</h3><p>Pages you visit & searches you make appear here.</p></div>'; return; }
   items.slice(0, 400).forEach(h => {
     const r = el('div', 'row');
-    r.innerHTML = `<div class="ico">${h.url.includes('google') ? '🔍' : '🌐'}</div><div class="txt"><b>${esc(h.title || h.url)}</b><span>${esc(h.url)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
+    r.innerHTML = `<div class="ico">${/^https?:/.test(h.url) ? '🌐' : '◈'}</div><div class="txt"><b>${esc(h.title || h.url)}</b><span>${esc(h.url)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
     r.querySelector('.txt').onclick = () => go('web', { url: h.url, title: h.title });
     r.querySelector('.mini').onclick = () => { history = history.filter(x => x !== h); store.set('history', history); renderHistory(); };
     box.appendChild(r);
@@ -3578,8 +3742,29 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.
 $$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) { m.classList.add('hidden'); if (m.id === 'previewModal' && m.dataset.url) URL.revokeObjectURL(m.dataset.url); } }));
 
 /* =========================== INIT ============================ */
+/* One-time rebrand: a copy of Zanik saved under older branding keeps the
+   shortcuts it stored, which still pointed at another company's pages.
+   Swap only those exact entries — anything the user typed is untouched. */
+function migrateBranding() {
+  if (store.get('brandRev', 0) >= 2) return;
+  const legacy = { 'https://www.google.com': ['Zanik AI', '#ai', '✨'],
+                   'https://mail.google.com': ['Mail', '#mail', '✉️'],
+                   'https://drive.google.com': ['Drive', '#files', '📦'],
+                   'https://maps.google.com': ['Maps', '#maps', '🗺️'] };
+  let hit = false;
+  shortcuts = shortcuts.map(s => {
+    const m = legacy[String(s.url || '').replace(/\/+$/, '')];
+    if (!m) return s;
+    hit = true;
+    return { title: m[0], url: m[1], icon: m[2] };
+  });
+  if (hit) store.set('shortcuts', shortcuts);
+  store.set('brandRev', 2);
+}
+
 function init() {
   applyConfig();
+  migrateBranding();
 
   // 🧠 who is hosting us? (Electron desktop / Android WebView / plain web)
   Engine.detect();
@@ -3739,7 +3924,7 @@ function init() {
   $('#getAppsBtn').onclick = () => window.open(APPS_URL, '_blank');
   $('#extBtn').onclick = () => go('extensions');
   $('#dlBtn').onclick = () => go('downloads');
-  $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '⚡ Turbo speed on' : 'Turbo speed off'); };
+  $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '◈ Turbo speed on' : 'Turbo speed off'); };
 
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
@@ -3762,6 +3947,16 @@ function init() {
     if (!q) return;
     if (looksLikeUrl(q)) openUrl(q); else searchWeb(q);
   };
+  $('#homeMicBtn') && ($('#homeMicBtn').onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Voice search is not available in this browser'); $('#searchInput').focus(); return; }
+    try {
+      const r = new SR(); r.lang = (navigator.language || 'en').slice(0, 2); r.interimResults = false; r.maxAlternatives = 1;
+      r.onresult = ev => { const q = ev.results?.[0]?.[0]?.transcript || ''; if (q) { $('#searchInput').value = q; openUrl(q); } };
+      r.onerror = () => toast('Voice search stopped — type instead');
+      r.start(); toast('Listening… speak your search'); $('#searchInput').focus();
+    } catch { toast('Voice search is not available here'); }
+  });
   $('#homeCalcBtn').onclick = () => go('calc');
   $('#homeYtBtn') && ($('#homeYtBtn').onclick = () => go('yt'));
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
@@ -3926,7 +4121,7 @@ function init() {
     else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); go('home'); $('#searchInput').focus(); }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') {
       e.preventDefault(); incognito = true; document.body.classList.add('incognito');
-      createTab('web', 'Incognito', 'https://www.google.com/');
+      createTab('web', 'Incognito', homeUrl());
       toast('🕶 Incognito tab — history paused');
     }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); }
@@ -3946,7 +4141,7 @@ function init() {
   if (typeof matchMedia === 'function') { const mq = matchMedia('(prefers-color-scheme: light)'); mq.addEventListener?.('change', () => { if (cfg.mode === 'auto') applyConfig(); }); }
 
   // online/offline
-  const onOff = () => { const p = $('#enginePill'); if (p) p.textContent = navigator.onLine ? 'Search: ' + ZANIK_GLYPH + ' Zanik' : '⚡ Offline mode'; };
+  const onOff = () => { const p = $('#enginePill'); if (p) p.textContent = navigator.onLine ? 'Search: ' + ZANIK_GLYPH + ' Zanik' : '◈ Offline mode'; };
   addEventListener('online', onOff); addEventListener('offline', onOff);
 
 

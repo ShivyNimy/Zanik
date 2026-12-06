@@ -21,19 +21,20 @@ device, offline, and looks exactly how you want it to.
 - Smart input: `github.com` → site, anything else → search
 - **Native page rendering in the apps** — the `.exe` and `.apk` put a real browser
   engine behind Zanik's chrome (Electron `WebContentsView` / Android `WebView`),
-  so Google, YouTube, logins and video load natively with **independent tabs**.
+  so YouTube, webmail, logins and video load natively with **independent tabs**.
   No iframes anywhere: in the plain web build a site opens top-level and Zanik
   says so honestly. Engine quick‑switcher, find bar, zoom, print, reader mode.
 - **Zen mode**, **split view**, **incognito tab**, bookmarks bar
 - Keyboard shortcuts (`?` shows the cheat sheet)
 
-### 🔍 Search & data (Google‑grade coverage)
-- Engines: **Google, Bing, DuckDuckGo, Brave, Wikipedia** — switchable
+### 🔍 Search & data (metasearch coverage)
+- Sources: *web · fastest*, *web · broad*, *web · private*, *web · independent*,
+  *encyclopaedia* — switchable, and **never shown by provider name or logo**
 - **Instant answers computed locally**: math (`2^10`, `sqrt(9)`, `15% of 240`),
   unit & temperature conversion (`100 c to f`), currency, time in any city
 - Live **weather + 4‑day forecast** for any city, dictionary definitions
 - Wikipedia results with thumbnails, cached for offline re‑visits
-- Trending searches, Google services grid, markets ticker, HN headlines
+- Trending searches, the **Zanik app grid**, markets ticker, HN headlines
 - **Explore** directory — **150+ apps/sites** across 15 categories (search + filter)
 
 ### 📁 Files — "all of the files for browser"
@@ -44,7 +45,7 @@ device, offline, and looks exactly how you want it to.
 - Blob download, download history, storage meter
 
 ### 👤 Accounts — every provider
-- **Google, Microsoft, Apple, GitHub, Facebook, X, Yahoo, Amazon, Email (IMAP), Custom**
+- **Zanik**, Microsoft, Apple, GitHub, Facebook, X, Yahoo, Amazon, Email (IMAP), Custom
 - Multiple profiles, quick switch from the chrome chip, sign‑out
 - Avatars, active badge, per‑profile greeting on home
 
@@ -125,7 +126,9 @@ Or import the repo at [vercel.com/new](https://vercel.com/new) — zero config n
 | `android/…/assets/engine.js` | Maps the engine API onto the Android shell |
 | `sw.js` | Offline-first service worker |
 | `manifest.json` | PWA manifest (installable app) |
-| `icon.svg`, `icon-192.png`, `icon-512.png` | App icons |
+| `icon.svg`, `icon-192.png`, `icon-512.png` | App icons (the Z mark) |
+| `assets/zanik-mark.svg`, `assets/zanik-wordmark.svg` | Brand mark + lockup |
+| `assets/fonts/` | Bundled Zanik Sans (offline `@font-face`) |
 | `vercel.json` | Deployment config |
 | `downloads.html` | Device-aware download hub |
 | `Zanik.html` | Single-file build (the whole browser) |
@@ -143,14 +146,14 @@ file binaries in **IndexedDB**. Nothing is uploaded anywhere.
 ## 🔐 About "real" account login
 
 The account flow is a local profile system so the app stays zero‑dependency and
-privacy‑first. To attach live Google/Microsoft OAuth in production, drop in the
+privacy‑first. To attach live Zanik/Microsoft OAuth in production, drop in the
 provider SDK and replace the form handler in `openAccountModal()` — the profile
 shape (`{id,name,email,provider}`) is already ready for a token exchange.
 
 ## 🌐 How pages are rendered (no iframes)
 
 A web page is only ever allowed to embed another site in an `<iframe>`, and
-Google, YouTube and most of the web refuse that with `X-Frame-Options`/CSP.
+YouTube and most of the web refuse that with `X-Frame-Options`/CSP.
 So Zanik does not try: **the iframe renderer is gone.**
 
 | Build | Renderer |
@@ -159,7 +162,7 @@ So Zanik does not try: **the iframe renderer is gone.**
 | `Zanik.apk` (Android) | Android System `WebView` — Chromium, **one per tab** |
 | `Zanik.html` / web | the real site in a **top-level window** — every search result and address-bar URL opens it on the spot; Zanik says so plainly |
 
-**Want YouTube, Google, Gmail, logins and video?** Use the `.exe` or `.apk`.
+**Want YouTube, your inbox, logins and video?** Use the `.exe` or `.apk`.
 Opening a browser tab is the one place no website on earth can render another
 site — that limit is the browser's, not Zanik's.
 

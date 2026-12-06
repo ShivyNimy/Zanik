@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="description" content="Zanik — the beast browser. Light, fast, fully customizable. Files, accounts, search & everything in one place.">
 <title>Zanik — Beast Browser</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%E2%9A%A1</text></svg>">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -109,7 +110,7 @@
         <button class="btn tiny" data-goto="files">Manage files →</button>
       </div>
       <div class="side-card accent-card">
-        <b>⚡ Beast Mode</b>
+        <b>◈ Beast Mode</b>
         <p>Ultra-light. No trackers. Works on any device.</p>
         <label class="switch"><input type="checkbox" id="beastToggle" checked><span></span> Turbo speed</label>
       </div>
@@ -119,19 +120,29 @@
     <main id="main">
       <!-- HOME / NEWTAB -->
       <section id="page-home" class="page active">
-        <div class="hero">
-          <h1 class="logo-big">Zanik<span>.</span></h1>
-          <p class="tagline">One bar. Every site. Nothing in the way.</p>
-          <form class="search-box" id="searchForm">
-            <span class="sb-ico">🔍</span>
-            <input id="searchInput" placeholder="Search the web or type a website…" autocomplete="off" spellcheck="false">
-            <button type="submit" class="btn primary" id="homeGoBtn">Go</button>
+        <div class="hero zhome">
+          <h1 class="logo-big" aria-label="Zanik">Zanik</h1>
+          <div class="zservices" id="zServices" aria-label="Zanik apps"></div>
+
+          <form class="zsearch" id="searchForm" role="search">
+            <span class="zs-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m15.6 15.6 4.6 4.6"/></svg>
+            </span>
+            <input id="searchInput" placeholder="Search Zanik or type a URL" autocomplete="off" spellcheck="false" aria-label="Search Zanik">
+            <button type="button" class="zs-mic" id="homeMicBtn" title="Search by voice" aria-label="Search by voice">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.6" width="6" height="11.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.9V21M8.6 21h6.8"/></svg>
+            </button>
+            <button type="submit" class="zs-go" id="homeGoBtn" title="Search (Enter)" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m15.6 15.6 4.6 4.6"/></svg>
+            </button>
           </form>
-          <div class="home-actions">
-            <button class="btn ghost" id="aiBtn">✨ Ask AI</button>
-            <button class="btn ghost" id="homeCalcBtn" title="Calculator">🧮 Calculator</button>
-            <button class="btn ghost" id="homeYtBtn">▶️ YouTube</button>
+
+          <div class="zbuttons">
+            <button class="zbtn" id="aiBtn">Zanik AI</button>
+            <button class="zbtn" id="homeCalcBtn" title="Calculator">Calculator</button>
+            <button class="zbtn" id="homeYtBtn">Videos</button>
           </div>
+
           <div class="shortcuts" id="shortcuts"></div>
         </div>
       </section>
@@ -160,7 +171,7 @@
       <!-- ACCOUNTS -->
       <section id="page-accounts" class="page">
         <div class="page-head">
-          <div><h2>👤 Accounts</h2><p>Add <b>Google, Microsoft, Apple, GitHub</b> &amp; any account. Switch profiles, sync bookmarks &amp; files.</p></div>
+          <div><h2>👤 Accounts</h2><p>Your <b>Zanik Account</b>, plus Microsoft, Apple, GitHub &amp; any service. Switch profiles, keep bookmarks &amp; files together.</p></div>
           <button class="btn primary" id="addAccountBtn">＋ Add account</button>
         </div>
         <div class="providers" id="providers"></div>
@@ -172,7 +183,7 @@
           <div class="modal-card">
             <button class="modal-x" data-close>✕</button>
             <div class="modal-logo" id="modalLogo">G</div>
-            <h3 id="modalTitle">Sign in with Google</h3>
+            <h3 id="modalTitle">Sign in to Zanik</h3>
             <p class="muted">Demo sign-in. Enter any name &amp; email to create a local profile.</p>
             <form id="accountForm">
               <label>Display name<input id="accName" required placeholder="e.g. Aarav Sharma"></label>
@@ -270,7 +281,7 @@
             <label class="row-check"><input type="checkbox" id="setHistory" checked> Save history</label>
             <label class="row-check"><input type="checkbox" id="setSync" checked> Sync across devices</label>
             <label class="row-check"><input type="checkbox" id="setCookies"> Allow third-party cookies</label>
-            <h3>⚡ Performance</h3>
+            <h3>◈ Performance</h3>
             <label class="row-check"><input type="checkbox" id="setSaver"> Data saver (block images)</label>
             <label class="row-check"><input type="checkbox" id="setAnim" checked> Smooth animations</label>
             <label class="row-check"><input type="checkbox" id="setPreload" checked> Preload top sites</label>
@@ -381,15 +392,15 @@
 
       <!-- MAIL -->
       <section id="page-mail" class="page">
-        <div class="page-head"><div><h2>✉️ Mail</h2><p>Your Gmail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">Open webmail ↗</button></div>
+        <div class="page-head"><div><h2>✉️ Mail</h2><p>Zanik Mail, Outlook or any inbox in one place.</p></div><button class="btn primary" id="mailOpenBtn">✉️ Compose</button></div>
         <div class="tool mail-tool">
           <div class="mail-side">
-            <button class="mail-provider" data-mail="https://mail.google.com/mail/u/0/"><b style="color:#ea4335">G</b> Gmail<span>›</span></button>
+            <button class="mail-provider" data-mail="#compose"><b style="color:#8b5cf6">Z</b> Zanik Mail<span>›</span></button>
             <button class="mail-provider" data-mail="https://outlook.live.com/mail/0/"><b style="color:#00a4ef">⊞</b> Outlook<span>›</span></button>
             <button class="mail-provider" data-mail="https://mail.yahoo.com/"><b style="color:#6001d2">y</b> Yahoo Mail<span>›</span></button>
             <button class="mail-provider" data-mail="https://proton.me/mail"><b style="color:#6d4aff">◈</b> Proton<span>›</span></button>
             <hr>
-            <p class="muted" style="font-size:11px">Webmail providers block embedding, so these open in a real browser tab. The compose box below works with any <code>mailto:</code> handler.</p>
+            <p class="muted" style="font-size:11px">Zanik Mail composes right here and hands the message to your default mail app. Other inboxes block embedding, so they open in a real browser tab.</p>
           </div>
           <div class="mail-main">
             <h3 style="font-size:14px;margin-bottom:8px">Quick compose</h3>
@@ -397,7 +408,7 @@
             <label class="mc-label">Subject<input id="mailSubject" placeholder="Subject"></label>
             <textarea id="mailBody" rows="6" placeholder="Write your message…"></textarea>
             <button class="btn primary" id="mailSend">✉️ Send with your mail app</button>
-            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Gmail, Outlook, Apple Mail, anything.</p>
+            <p class="muted tiny-note">Opens your default mail client with everything filled in — works with Zanik Mail, Outlook, Apple Mail, anything.</p>
           </div>
         </div>
       </section>
@@ -498,7 +509,7 @@
       <div><kbd>?</kbd><span>This help</span></div>
     </div></div></div>
 
-  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3>⚡ Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Google/Microsoft) via provider SDKs for production sync.</p></div></div>
+  <div id="aboutModal" class="modal hidden"><div class="modal-card"><button class="modal-x" data-close>✕</button><h3><img src="assets/zanik-mark.svg" alt="" width="18" height="18" style="vertical-align:-3px;border-radius:5px;margin-right:6px" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">Zanik — Beast Browser</h3><p>Version 1.0 • Ultra-light web browser &amp; file hub.<br>Built with vanilla HTML/CSS/JS — zero dependencies, works offline, on any device.</p><p class="muted">Files &amp; accounts are stored locally on your device. Add real OAuth (Zanik/Microsoft) via provider SDKs for production sync.</p></div></div>
 </div>
 <script src="app.js"></script>
 </body>
