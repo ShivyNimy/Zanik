@@ -7,6 +7,7 @@
   "author": "Zanik",
   "license": "MIT",
   "homepage": "https://zanik.vercel.app",
+  "keywords": ["browser", "zanik", "electron", "offline"],
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win portable nsis --x64",

@@ -196,6 +196,9 @@ jobs:
 
       - name: Stage files
         run: |
+          echo "=== artifacts received ==="
+          find artifacts -type f -size +100k 2>/dev/null | head -20
+          ls -la artifacts 2>/dev/null
           mkdir -p downloads/android downloads/desktop downloads/portable downloads/logs
           # keep exactly one copy of each exe (repo size)
           cp artifacts/android-build-log/build.log downloads/logs/android-build.log 2>/dev/null || true
