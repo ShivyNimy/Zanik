@@ -119,7 +119,7 @@ Or import the repo at [vercel.com/new](https://vercel.com/new) — zero config n
 | `style.css` | Design system, 10 themes, responsive & font‑scale rules |
 | `app.js` | Zanik chrome: tabs, omnibox, engine bridge, files, accounts, widgets, PWA |
 | `desktop/main.js` | Real desktop browser: one Chromium `WebContentsView` per tab |
-| `desktop/preload.js` | The only bridge between Zanik's UI and the engine |
+| `desktop/preload.cjs` | The only bridge between Zanik's UI and the engine |
 | `android/…/MainActivity.java` | Android shell: one `WebView` per tab, bridge, downloads |
 | `android/…/TabWebView.java` | A single independent tab's real page surface |
 | `android/…/assets/engine.js` | Maps the engine API onto the Android shell |
