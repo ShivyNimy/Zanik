@@ -142,6 +142,7 @@ jobs:
   publish:
     name: Publish to /downloads
     needs: [apk, exe]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -149,12 +150,15 @@ jobs:
           ref: ${{ github.ref }}
 
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: artifacts
 
       - name: Stage files
         run: |
-          mkdir -p downloads/android downloads/desktop downloads/portable
+          mkdir -p downloads/android downloads/desktop downloads/portable downloads/logs
+          cp artifacts/android-build-log/build.log downloads/logs/android-build.log 2>/dev/null || true
+          cp artifacts/windows-build-log/build.log downloads/logs/windows-build.log 2>/dev/null || true
           cp artifacts/zanik-apk/*.apk downloads/android/ 2>/dev/null || true
           cp artifacts/zanik-exe/*.exe downloads/desktop/ 2>/dev/null || true
           cp artifacts/zanik-exe/*.exe downloads/portable/ 2>/dev/null || true
