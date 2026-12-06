@@ -111,61 +111,19 @@
       <!-- HOME / NEWTAB -->
       <section id="page-home" class="page active">
         <div class="hero">
-          <div class="hero-top">
-            <span class="pill" id="datePill">—</span>
-            <span class="pill ghost" id="enginePill">Engine: Google</span>
-          </div>
           <h1 class="logo-big">Zanik<span>.</span></h1>
-          <p class="tagline">Search everything. Store everything. Customize everything.</p>
+          <p class="tagline">One bar. Every site. Nothing in the way.</p>
           <form class="search-box" id="searchForm">
-            <span>🔍</span>
-            <input id="searchInput" placeholder="Search the web, files, accounts…" autocomplete="off">
-            <button type="submit" class="btn primary">Search</button>
-            <button type="button" class="btn ghost" id="aiBtn">✨ Ask AI</button>
-            <button type="button" class="btn ghost" id="homeCalcBtn" title="Calculator">🧮</button>
+            <span class="sb-ico">🔍</span>
+            <input id="searchInput" placeholder="Search the web or type a website…" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn primary" id="homeGoBtn">Go</button>
           </form>
-          <div class="quick-chips" id="quickChips"></div>
+          <div class="home-actions">
+            <button class="btn ghost" id="aiBtn">✨ Ask AI</button>
+            <button class="btn ghost" id="homeCalcBtn" title="Calculator">🧮 Calculator</button>
+            <button class="btn ghost" id="homeYtBtn">▶️ YouTube</button>
+          </div>
           <div class="shortcuts" id="shortcuts"></div>
-        </div>
-
-        <div class="widgets" id="widgets">
-          <div class="widget" data-widget="weather">
-            <div class="w-head"><b>🌤️ Weather</b><span id="wCity">New Delhi</span></div>
-            <div class="w-big" id="wTemp">28°</div>
-            <p id="wDesc">Sunny &amp; clear</p>
-            <div class="w-row"><span>💧 42%</span><span>💨 12 km/h</span><span>☀️ UV 6</span></div>
-          </div>
-          <div class="widget" data-widget="clock">
-            <div class="w-head"><b>🕐 Clock</b><span>Local</span></div>
-            <div class="w-big" id="clockBig">--:--</div>
-            <p id="clockSub">—</p>
-            <button class="btn tiny" id="focusBtn">🍅 Start 25m focus</button>
-          </div>
-          <div class="widget" data-widget="news">
-            <div class="w-head"><b>📰 Top News</b><span>Live</span></div>
-            <ul class="mini-list" id="newsList"></ul>
-          </div>
-          <div class="widget" data-widget="stocks">
-            <div class="w-head"><b>📈 Markets</b><span>Today</span></div>
-            <ul class="mini-list" id="stockList"></ul>
-          </div>
-          <div class="widget" data-widget="todo">
-            <div class="w-head"><b>✅ To Do</b><button class="link" id="addTodoBtn">+ Add</button></div>
-            <ul class="mini-list" id="todoList"></ul>
-            <form id="todoForm" class="hidden"><input id="todoInput" placeholder="New task…"><button class="btn tiny primary">Add</button></form>
-          </div>
-          <div class="widget" data-widget="notes">
-            <div class="w-head"><b>📝 Quick Note</b><span>Autosaved</span></div>
-            <textarea id="quickNote" placeholder="Type a note… it saves instantly"></textarea>
-          </div>
-          <div class="widget wide" data-widget="services">
-            <div class="w-head"><b>🌐 All Google Services</b><span>One tap</span></div>
-            <div class="services" id="services"></div>
-          </div>
-          <div class="widget wide" data-widget="trending">
-            <div class="w-head"><b>🔥 Trending Searches</b><span>India &amp; World</span></div>
-            <div class="chips" id="trending"></div>
-          </div>
         </div>
       </section>
 
@@ -437,8 +395,16 @@
 
       <!-- YOUTUBE -->
       <section id="page-yt" class="page">
-        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Watch without leaving Zanik — search, browse and play right here.</p></div>
+        <div class="page-head"><div><h2>▶️ YouTube</h2><p>Search here — in the app it plays inside Zanik, in the browser it opens YouTube for real.</p></div>
           <div class="search-mini"><span>🔍</span><input id="ytSearch" placeholder="Search videos…"></div></div>
+        <div id="ytNotice" class="yt-notice hidden">
+          <b>▶️ YouTube in the browser tab</b>
+          <p>YouTube doesn't allow its pages inside other websites, so this browser tab can't play the full site. The <b>.exe</b> and <b>.apk</b> play it natively, or open it top-level:</p>
+          <div class="fb-actions">
+            <button class="btn primary" id="ytOpenSite">Open YouTube ↗</button>
+            <a class="btn" href="downloads.html">⬇ Get the app</a>
+          </div>
+        </div>
         <div class="tool yt-tool">
           <div class="yt-main">
             <div class="yt-player-wrap"><div id="ytPlayer" class="yt-player"></div></div>
@@ -452,8 +418,12 @@
       </section>
 
       <!-- SEARCH RESULTS -->
-      <section id="page-search" class="page">
-        <div class="page-head"><div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div><button class="btn" id="searchGoogle">Open in Google ↗</button></div>
+      <section id="page-search" class="page wide-page">
+        <div class="search-head">
+          <div><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
+          <button class="btn primary" id="searchGoogle">Open in Google ↗</button>
+        </div>
+        <div id="searchActions" class="search-actions"></div>
         <div id="aiAnswer" class="ai-answer hidden"></div>
         <div id="searchResults" class="results"></div>
       </section>

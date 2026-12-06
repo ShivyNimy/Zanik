@@ -132,7 +132,7 @@ function applyConfig() {
     w.classList.toggle('hidden', !on);
   });
   $('#bookmarkBar')?.classList.toggle('hidden', !cfg.bookmarkBar);
-  $('#enginePill').textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
+  const ep = $('#enginePill'); if (ep) ep.textContent = 'Engine: ' + (ENGINES[cfg.engine] || ENGINES.google).name;
   store.set('cfg', cfg);
 }
 function saveCfg() { applyConfig(); }
@@ -159,9 +159,13 @@ function createTab(view_ = 'home', title = 'New Tab', url = '') {
   if (view_ === 'web' && url) {
     go('web', { url, title: tab.title, push: false });
     engineNavigate(tab, url);
+  } else if (Engine.available) {
+    // a real browser's new tab is its start page inside the engine
+    const start = homeUrlForTab(tab);
+    go('web', { url: start, title: hostOf(start), push: false });
+    engineNavigate(tab, start);
   } else {
     go('home', { push: false });
-    if (Engine.available) Engine.hide?.();
   }
   return tab;
 }
@@ -519,6 +523,27 @@ function engineNavigate(tab, url) {
   try { localStorage.setItem('zanik.lastUrl', url); } catch { }
 }
 
+/* Plain-web build only: there is no embedded engine here, so a navigation
+   opens the real site top-level — never an iframe, never a dead frame. */
+function webFallbackNavigate(url) {
+  url = String(url || '').trim();
+  if (!url) return;
+  const tab = currentTab();
+  const host = hostOf(url) || url;
+  if (tab) {
+    tab.view = 'web'; tab.url = url; tab._loadedUrl = null; tab.title = host;
+    tab.canBack = false; tab.canForward = false; tab.loading = false;
+  }
+  $('#webBar')?.classList.remove('hidden');
+  if ($('#webTitle')) $('#webTitle').textContent = host;
+  if ($('#omnibox')) $('#omnibox').value = url;
+  showNativeStage(true);           // paints #webNotice, which offers "Open page ↗"
+  renderTabs();
+  if (tab) syncChromeFromTab(tab);
+  // open it for real, right now: the user asked to go to that site
+  try { window.open(url, '_blank', 'noopener'); } catch { }
+}
+
 /* Show/hide the native page surface. When it is hidden, Zanik's own pages
    (home, tools, settings) paint normally underneath — like a browser whose
    sidebar tab took over. The page itself keeps running in the engine. */
@@ -571,6 +596,44 @@ function hideWebBar() { $('#webBar')?.classList.add('hidden'); showNativeStage(f
 function appUrl() {
   if (location.protocol === 'file:') return 'https://zanik.vercel.app/downloads';
   return 'downloads.html';
+}
+
+/* First-run dialog for the engine-less web build: one clear choice. */
+function showWebEngineNotice() {
+  const old = $('#engineNotice');
+  if (old) old.remove();
+  const wrap = el('div', 'modal');
+  wrap.id = 'engineNotice';
+  wrap.innerHTML = `<div class="modal-card notice-card">
+    <div class="notice-badge">⚡</div>
+    <h3>This browser tab can’t show other websites</h3>
+    <p>Google, YouTube and almost every site refuse to be embedded inside another
+    page (<code>X-Frame-Options</code>). That is a browser rule — no website can
+    work around it.</p>
+    <p><b>Two ways to browse everything, right now:</b></p>
+    <ul class="notice-list">
+      <li><b>The app.</b> Desktop <b>.exe</b> and Android <b>.apk</b> run a real
+      Chromium/WebView engine behind this exact interface — YouTube, Google, logins,
+      video, independent tabs. <button class="btn tiny primary" id="enGetApp">⬇ Get the app</button></li>
+      <li><b>Stay here.</b> Every link still opens in a real browser window, at full
+      speed. <button class="btn tiny" id="enStay">Keep browsing</button></li>
+    </ul>
+    <div class="notice-foot">
+      <button class="btn ghost tiny" id="enMore">Why is it like this?</button>
+    </div>
+    <div id="enWhy" class="hidden notice-why">
+      A web page can only embed another site in an <code>&lt;iframe&gt;</code>, and sites
+      disable that deliberately so nobody can frame their login pages. Zanik's app builds
+      don't use frames at all — each tab gets its own engine renderer, which is why they
+      behave like Chrome.
+    </div></div>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  $('#enGetApp').onclick = () => window.open(appUrl(), '_blank', 'noopener');
+  $('#enStay').onclick = close;
+  $('#enMore').onclick = () => $('#enWhy').classList.toggle('hidden');
+  wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+  wrap.classList.remove('hidden');
 }
 
 /* Honest web-build panel: this page cannot host a site's engine, so the site
@@ -745,6 +808,7 @@ async function searchWeb(q) {
   $('#aiAnswer').classList.add('hidden');
   $('#searchGoogle').onclick = () => openUrl(e.url(q));
   $('#searchInput').dataset.q = q;
+  searchActions(q);
   $('#omnibox').value = q;
   const tab = currentTab();
   if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
@@ -795,6 +859,19 @@ function renderWiki(pages, fromCache) {
   }
 }
 function doSearch(q, keep) { searchWeb(q); }
+
+/* Show the searched query with a real way to open it, so the results page can
+   never look like "nothing happens". */
+function searchActions(q) {
+  const box = $('#searchActions');
+  if (!box) return;
+  const e = ENGINES[cfg.engine] || ENGINES.google;
+  box.innerHTML = '';
+  const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = fn; box.appendChild(b); };
+  mk('🔎 Search ' + e.name, 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
+  mk('▶️ Open YouTube', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
+  mk('🌐 Open in a new window', '', () => window.open(e.url(q), '_blank', 'noopener'));
+}
 
 /* ========================== FILES ============================ */
 let currentFolder = 'root';
@@ -1236,6 +1313,13 @@ function mdLite(t) {
 
 /* ===================== ▶️ YOUTUBE ===================== */
 function initYT() {
+  // plain web build: say up front that the real site opens in a real window
+  const notice = $('#ytNotice');
+  if (notice) {
+    notice.classList.toggle('hidden', !!Engine.available);
+    const open = $('#ytOpenSite');
+    if (open) open.onclick = () => window.open('https://www.youtube.com/', '_blank', 'noopener');
+  }
   if (initYT._on) return; initYT._on = true;
   const input = $('#ytSearch');
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ytSearch(input.value); } });
@@ -1399,15 +1483,21 @@ function renderCustomize() {
     wg.appendChild(b);
   });
   $('#fontRange').value = cfg.font; $('#fontVal').textContent = cfg.font + 'px';
-  // widgets
+  // home extras (the home screen itself stays minimal on purpose)
   const wt = $('#widgetToggles'); wt.innerHTML = '';
-  $$('#widgets .widget').forEach(w => {
-    const key = w.dataset.widget;
-    const name = { weather: '🌤️ Weather', clock: '🕐 Clock', news: '📰 News', stocks: '📈 Markets', todo: '✅ To Do', notes: '📝 Notes', services: '🌐 Services', trending: '🔥 Trending' }[key] || key;
-    const l = el('label', 'row-check', `<input type="checkbox" ${cfg.showWidgets[key] !== false ? 'checked' : ''}> ${name}`);
-    l.querySelector('input').onchange = e => { cfg.showWidgets[key] = e.target.checked; saveCfg(); };
-    wt.appendChild(l);
-  });
+  if (wt) {
+    const rows = [
+      ['bookmarkBar', '🔖 Bookmarks bar under the tabs'],
+      ['homeShortcuts', '⚡ Show my shortcuts on the home screen']
+    ];
+    rows.forEach(([key, label]) => {
+      const on = key === 'bookmarkBar' ? !!cfg.bookmarkBar : cfg[key] !== false;
+      const l = el('label', 'row-check', `<input type="checkbox" ${on ? 'checked' : ''}> ${label}`);
+      l.querySelector('input').onchange = e => { cfg[key] = e.target.checked; saveCfg(); refreshHomeExtras(); };
+      wt.appendChild(l);
+    });
+    wt.appendChild(el('p', 'muted small', 'The home screen is deliberately bare: search, three actions, your shortcuts. Widgets live on their own pages (Weather, News, Markets, To&nbsp;Do, Notes) in the sidebar.'));
+  }
   // engines
   const es = $('#engineSeg'); es.innerHTML = '';
   Object.entries(ENGINES).forEach(([k, e]) => {
@@ -1428,6 +1518,7 @@ function renderModeSeg() {
 const WEATHER_CODES = { 0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'], 45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '⛈️'], 71: ['Light snow', '🌨️'], 73: ['Snow', '❄️'], 75: ['Heavy snow', '❄️'], 80: ['Showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Violent showers', '⛈️'], 95: ['Thunderstorm', '⛈️'], 96: ['Thunder + hail', '⛈️'], 99: ['Thunder + hail', '⛈️'] };
 
 async function loadWeather(city = store.get('city', 'New Delhi')) {
+  if (!$('#wTemp')) return;          // the minimal home has no weather widget
   try {
     const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json')).json();
     const loc = g.results?.[0]; if (!loc) throw 0;
@@ -1446,6 +1537,7 @@ async function loadWeather(city = store.get('city', 'New Delhi')) {
 }
 
 async function loadNews() {
+  if (!$('#newsList')) return;
   try {
     const j = await (await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8')).json();
     const ul = $('#newsList'); ul.innerHTML = '';
@@ -1459,6 +1551,7 @@ async function loadNews() {
 }
 
 function renderStocks() {
+  if (!$('#stockList')) return;
   const seed = new Date().toISOString().slice(0, 10);
   let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 9973;
   const rnd = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; };
@@ -1474,6 +1567,7 @@ function renderStocks() {
 }
 
 function renderTodos() {
+  if (!$('#todoList')) return;
   const ul = $('#todoList'); ul.innerHTML = '';
   if (!todos.length) todos = [{ id: uid(), text: 'Add your first task', done: false }];
   todos.forEach(t => {
@@ -1488,10 +1582,12 @@ function renderTodos() {
 
 const TRENDING = ['IPL 2026', 'Champions League', 'Bitcoin price', 'Weather in Delhi', 'AI news', 'Stock market today', 'Movie releases', 'Tech deals', 'World news', 'Cricket score', 'Gold rate today', 'Election results'];
 function renderTrending() {
+  if (!$('#trending')) return;
   const c = $('#trending'); c.innerHTML = '';
   TRENDING.forEach(t => { const b = el('button', null, '# ' + t); b.onclick = () => searchWeb(t); c.appendChild(b); });
 }
 function renderServices() {
+  if (!$('#services')) return;
   const box = $('#services'); box.innerHTML = '';
   GOOGLE_SERVICES.forEach(([n, i, u]) => {
     const a = document.createElement('a');
@@ -1500,8 +1596,16 @@ function renderServices() {
     box.appendChild(a);
   });
 }
+/* the two home toggles in Customize */
+function refreshHomeExtras() {
+  const box = $('#shortcuts');
+  if (box) box.classList.toggle('hidden', cfg.homeShortcuts === false);
+  const bar = $('#bookmarkBar');
+  if (bar) bar.classList.toggle('hidden', !cfg.bookmarkBar);
+}
 function renderShortcuts() {
   const box = $('#shortcuts'); box.innerHTML = '';
+  refreshHomeExtras();
   shortcuts.forEach((s, i) => {
     const d = el('div', 'shortcut');
     d.innerHTML = `<button class="del" title="Remove">✕</button><button class="sq">${/^https?:/.test(s.icon || '') ? `<img src="${s.icon}" style="width:24px;height:24px;border-radius:6px">` : (s.icon || '🔗')}</button><label>${esc(s.title)}</label>`;
@@ -1516,7 +1620,7 @@ function renderShortcuts() {
   box.appendChild(add);
 }
 function renderQuickChips() {
-  const c = $('#quickChips'); c.innerHTML = '';
+  const c = $('#quickChips'); if (!c) return; c.innerHTML = '';
   const a = accounts.find(x => x.id === activeAccountId);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 21 ? 'Good evening' : 'Late night';
@@ -1533,10 +1637,11 @@ function renderQuickChips() {
 /* clock + focus */
 let focusEnd = null;
 function tickClock() {
+  const big = $('#clockBig'); if (!big) return;
   const d = new Date();
   $('#clockBig').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   $('#clockSub').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('#datePill').textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const dp = $('#datePill'); if (dp) dp.textContent = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
   if (focusEnd) {
     const left = Math.max(0, focusEnd - Date.now());
     const m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
@@ -1641,6 +1746,9 @@ function init() {
   if (Engine.available) {
     document.body.classList.add('has-native-chrome');
     const E = window.ZanikEngine;
+    // position the page surface before the first navigation, so nothing is
+    // ever drawn under the omnibox or over the sidebar
+    E.show && setTimeout(() => { syncEngineGeometry(); Engine.show?.(); }, 0);
     if (E.onState) E.onState(s => window.__zvp(s));
     if (E.onOpenTab) E.onOpenTab(payload => {
       // the engine may already have created the view: adopt its tab id
@@ -1697,10 +1805,11 @@ function init() {
     E.hide?.();
   } else {
     // plain web build: say it once, honestly, and let it be dismissed
-    if (!window.__zNoticeDismissed) {
-      window.__zNoticeDismissed = true;
-      store.set('noticeDismissed', true);
-      setTimeout(() => toast('💡 Native page rendering lives in the Zanik app (⬇ Get Apps) — this web version opens sites in a real window', 5200), 1200);
+    // The web build cannot render other sites inside a tab, so it opens them
+    // top-level. Say it once, up front, with the way forward — never hide it.
+    if (store.get('webEngineNotice', '') !== 'v1') {
+      store.set('webEngineNotice', 'v1');
+      setTimeout(showWebEngineNotice, 700);
     }
   }
 
@@ -1723,7 +1832,7 @@ function init() {
 
   // home content
   renderQuickChips(); renderShortcuts(); renderServices(); renderTrending(); renderStocks(); renderTodos(); renderBookmarkBar();
-  $('#quickNote').value = store.get('note', '');
+  const qn0 = $('#quickNote'); if (qn0) qn0.value = store.get('note', '');
   const whenIdle = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 900));
   whenIdle(() => { if (navigator.onLine) { loadWeather(); loadNews(); } });
   tickClock(); setInterval(tickClock, 1000);
@@ -1793,6 +1902,7 @@ function init() {
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
   $('#homeCalcBtn').onclick = () => go('calc');
+  $('#homeYtBtn') && ($('#homeYtBtn').onclick = () => go('yt'));
   $('#aiBtn').onclick = () => { const q = $('#searchInput').value || 'artificial intelligence'; searchWeb(q); setTimeout(() => { if (view === 'search') $('#aiAnswer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
   $('#searchGoogle').onclick = () => window.open(ENGINES[cfg.engine].home, '_blank');
   $('#webOpen').onclick = () => {
@@ -1934,12 +2044,12 @@ function init() {
   $('#main').addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 
   // todo
-  $('#addTodoBtn').onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
-  $('#todoForm').onsubmit = e => { e.preventDefault(); const v = $('#todoInput').value.trim(); if (v) { todos.push({ id: uid(), text: v, done: false }); store.set('todos', todos); renderTodos(); } e.target.reset(); $('#todoForm').classList.add('hidden'); };
-  $('#quickNote').oninput = e => store.set('note', e.target.value);
+  const addTodo = $('#addTodoBtn'); if (addTodo) addTodo.onclick = () => { $('#todoForm').classList.remove('hidden'); $('#todoInput').focus(); };
+  const todoForm = $('#todoForm'); if (todoForm) todoForm.onsubmit = e => { e.preventDefault(); const v = $('#todoInput').value.trim(); if (v) { todos.push({ id: uid(), text: v, done: false }); store.set('todos', todos); renderTodos(); } e.target.reset(); $('#todoForm').classList.add('hidden'); };
+  const qn = $('#quickNote'); if (qn) qn.oninput = e => store.set('note', e.target.value);
 
   // focus
-  $('#focusBtn').onclick = () => { if (focusEnd) { focusEnd = null; $('#focusBtn').textContent = '🍅 Start 25m focus'; } else { focusEnd = Date.now() + 25 * 60000; toast('🍅 Focus started — 25 minutes'); } };
+  const fb = $('#focusBtn'); if (fb) fb.onclick = () => { if (focusEnd) { focusEnd = null; fb.textContent = '🍅 Start 25m focus'; } else { focusEnd = Date.now() + 25 * 60000; toast('🍅 Focus started — 25 minutes'); } };
 
   // keyboard
   document.addEventListener('keydown', e => {
