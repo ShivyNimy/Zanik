@@ -8,6 +8,10 @@ on:
       - "android/**"
       - "desktop/**"
       - ".github/workflows/build.yml"
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - "sw.js"
 
 permissions:
   contents: write
