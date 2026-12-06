@@ -1949,7 +1949,11 @@ function init() {
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
   // branded strip → toolbar; outside tap → back to the full page
-  $('#engineStrip')?.addEventListener('click', e => { e.stopPropagation(); setChromeOpen(!document.body.classList.contains('chrome-open')); });
+  $('#engineStrip')?.addEventListener('click', e => {
+    e.stopPropagation();
+    if (e.target.closest('#esFull')) { toggleZen(); return; }
+    setChromeOpen(!document.body.classList.contains('chrome-open'));
+  });
   document.addEventListener('pointerdown', e => {
     if (!document.body.classList.contains('chrome-open')) return;
     if (e.target.closest('#engineStrip, #chrome')) return;
@@ -2133,7 +2137,7 @@ function init() {
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); cfg.bookmarkBar = !cfg.bookmarkBar; saveCfg(); renderBookmarkBar(); }
     else if (e.key === 'Escape') {
       if (document.body.classList.contains('chrome-open')) setChromeOpen(false);
-      if (document.body.classList.contains('zen')) { document.body.classList.remove('zen'); }
+      else if (document.body.classList.contains('zen')) toggleZen(false);
       $$('.modal').forEach(m => m.classList.add('hidden'));
       $('#menuPop').classList.add('hidden');
     }
@@ -2225,6 +2229,17 @@ function setChromeOpen(open) {
   if (want) setTimeout(() => { const o = $('#omnibox'); o.focus(); o.select(); }, 70);
 }
 function toggleChrome() { setChromeOpen(!document.body.classList.contains('chrome-open')); }
+/* Full page: the site takes the whole window — chrome and sidebar out of the
+   way, one Esc (or the same button) back. Geometry is pushed to the engine. */
+function toggleZen(force) {
+  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('zen');
+  document.body.classList.toggle('zen', on);
+  setChromeOpen(false);
+  _lastGeom = '';
+  syncEngineGeometry();
+  if (on) toast('Full page — Esc to bring the chrome back');
+  return on;
+}
 function openChrome() { if (Engine.available) setChromeOpen(true); }
 
 /* the strip itself is the handle; the keyboard can't reach it otherwise */
