@@ -902,9 +902,28 @@ async function sj(url, ms = 6000) {
   } finally { if (t) clearTimeout(t); }
 }
 
+/* some public endpoints answer JSON only to a callback, not to CORS:
+   a script-tag JSONP fallback keeps those sources alive in the browser */
+function jsonp(url, ms = 6000) {
+  return new Promise(resolve => {
+    const cb = '__zjp' + Math.random().toString(36).slice(2, 9);
+    const sep = url.includes('?') ? '&' : '?';
+    const sc = document.createElement('script');
+    let done = false;
+    const finish = v => { if (done) return; done = true; try { delete window[cb]; } catch { window[cb] = undefined; } sc.remove(); resolve(v); };
+    window[cb] = j => finish(j);
+    const t = setTimeout(() => finish(null), ms);
+    sc.onerror = () => { clearTimeout(t); finish(null); };
+    sc.src = url + sep + 'callback=' + cb;
+    document.head.appendChild(sc);
+  });
+}
+
 /* ---------------- sources ---------------- */
 async function srcDdg(q) {
-  const j = await sj(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1&t=zanik`);
+  const u = `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1&t=zanik`;
+  const j = (await sj(u).catch(() => null)) || (await jsonp(u));
+  if (!j) return [];
   const out = [];
   if (j?.AbstractText && j.AbstractURL) {
     out.push({
