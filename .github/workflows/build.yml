@@ -64,12 +64,6 @@ jobs:
           set -o pipefail
           gradle assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
 
-      - name: Report compile errors
-        if: failure()
-        run: |
-          echo "===== JAVA / GRADLE ERRORS ====="
-          grep -nE "error:|\.java:[0-9]+|FAILURE|What went wrong|Caused by" -A6 /tmp/gradle.log | head -200 || true
-          echo "::error::Gradle build failed — the Java errors are in the step log above (and in this run's raw log)"
 
       - name: Publish APK to downloads/
         if: success()
