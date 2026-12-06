@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: build-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # ---------------------------------------------------------------- ANDROID APK
@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SDK packages (preinstalled on the runner)
+      - name: Android SDK
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
@@ -38,7 +38,6 @@ jobs:
           export PATH="$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH"
           (yes | sdkmanager --licenses >/dev/null 2>&1) || true
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1 || true
-          ls "$SDK/platforms" || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -47,42 +46,33 @@ jobs:
       - name: Copy the browser into the APK assets
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html app.js style.css sw.js manifest.json android/app/src/main/assets/
-          cp icon-192.png android/app/src/main/assets/icon-192.png
-          cp icon-512.png android/app/src/main/assets/icon-512.png
+          cp index.html app.js style.css sw.js manifest.json icon-192.png icon-512.png android/app/src/main/assets/
 
       - name: Build debug APK
         working-directory: android
-        continue-on-error: true
-        run: gradle assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
+        run: gradle assembleDebug --no-daemon --stacktrace --console=plain
 
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-build-log
-          path: android/build.log
-          if-no-files-found: ignore
-
-      - name: Locate the APK
-        if: always()
+      - name: Publish APK to downloads/
         run: |
-          echo "--- searching for apk ---"
-          find "$PWD" -name "*.apk" -not -path "*/downloads/*" 2>/dev/null | head -20
-          echo "--- android tree ---"
-          ls -R android/app/build/outputs 2>/dev/null | head -40
-
-      - name: Collect artifacts
-        run: |
-          mkdir -p downloads/android
-          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/android/Zanik-1.0.0-android.apk
-          ls -lh downloads/android
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zanik-apk
-          path: downloads/android/Zanik-1.0.0-android.apk
-          if-no-files-found: error
+          set -e
+          APK=$(find android/app/build/outputs/apk -name "*.apk" | head -1)
+          echo "found: $APK"
+          test -n "$APK"
+          git config user.name "zanik-bot"
+          git config user.email "bot@zanik.app"
+          for i in 1 2 3 4 5 6; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            mkdir -p downloads/android
+            cp "$APK" downloads/android/Zanik-1.0.0-android.apk
+            git add -f downloads/android
+            if git diff --cached --quiet; then echo "apk unchanged"; exit 0; fi
+            git commit -m "build(android): apk [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then echo "apk published (attempt $i)"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::could not publish apk"
+          exit 1
 
   # -------------------------------------------------------------- WINDOWS .EXE
   exe:
@@ -105,43 +95,39 @@ jobs:
         working-directory: desktop
         run: npm install --no-audit --no-fund
 
-      - name: Build portable + installer EXE
+      - name: Build portable EXE
         working-directory: desktop
-        continue-on-error: true
-        run: npx electron-builder --win portable --x64 --publish never 2>&1 | tee build.log
+        run: npx electron-builder --win portable --x64 --publish never
 
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-build-log
-          path: desktop/build.log
-          if-no-files-found: ignore
-
-      - name: Fail if no EXE
-        shell: bash
-        run: ls desktop/dist/*.exe
-
-      - name: Collect artifacts
+      - name: Publish EXE to downloads/
         shell: bash
         run: |
-          mkdir -p downloads/desktop
+          set -e
           shopt -s nullglob
-          for f in desktop/dist/*.exe downloads/desktop/*.exe; do
-            [ -f "$f" ] && cp "$f" downloads/desktop/ && echo "collected $f"
+          EXE=(desktop/dist/*.exe)
+          echo "found: ${EXE[*]}"
+          test ${#EXE[@]} -gt 0
+          git config user.name "zanik-bot"
+          git config user.email "bot@zanik.app"
+          for i in 1 2 3 4 5 6; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            mkdir -p downloads/desktop
+            cp "${EXE[0]}" downloads/desktop/Zanik-Portable-1.0.0.exe
+            git add -f downloads/desktop
+            if git diff --cached --quiet; then echo "exe unchanged"; exit 0; fi
+            git commit -m "build(windows): exe [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then echo "exe published (attempt $i)"; exit 0; fi
+            sleep 6
           done
-          ls -lh downloads/desktop
+          echo "::error::could not publish exe"
+          exit 1
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zanik-exe
-          path: downloads/desktop/*.exe
-          if-no-files-found: error
-
-  # ------------------------------------------------------------- LINUX APPIMAGE
+  # ----------------------------------------------------------- LINUX APPIMAGE
   appimage:
     name: Linux AppImage
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -161,94 +147,63 @@ jobs:
 
       - name: Build AppImage
         working-directory: desktop
-        continue-on-error: true
-        run: npx electron-builder --linux AppImage --x64 --publish never 2>&1 | tee build.log
+        run: npx electron-builder --linux AppImage --x64 --publish never
 
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-build-log
-          path: desktop/build.log
-          if-no-files-found: ignore
+      - name: Publish AppImage to downloads/
+        run: |
+          set -e
+          IMG=$(find desktop/dist -name "*.AppImage" | head -1)
+          echo "found: $IMG"
+          test -n "$IMG"
+          git config user.name "zanik-bot"
+          git config user.email "bot@zanik.app"
+          for i in 1 2 3 4 5 6; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            mkdir -p downloads/desktop
+            cp "$IMG" downloads/desktop/Zanik-1.0.0-linux-x86_64.AppImage
+            git add -f downloads/desktop
+            if git diff --cached --quiet; then echo "appimage unchanged"; exit 0; fi
+            git commit -m "build(linux): appimage [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then echo "appimage published (attempt $i)"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::could not publish appimage"
+          exit 1
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zanik-appimage
-          path: desktop/dist/*.AppImage
-          if-no-files-found: warn
-
-  # ------------------------------------------------------ PUBLISH TO DOWNLOADS
-  publish:
-    name: Publish to /downloads
-    needs: [apk, exe, appimage]
+  # -------------------------------------------------------- INDEX + SINGLE FILE
+  index:
+    name: Refresh index + single file
+    needs: [apk, exe]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          ref: ${{ github.ref }}
+          node-version: "20"
 
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          path: artifacts
-
-      - name: Rebuild single-file browser (always current)
-        run: node tools/build-single-file.mjs
-
-      - name: Stage files
+      - name: Rebuild single-file browser + index.json
         run: |
-          echo "=== artifacts received ==="
-          find artifacts -type f -size +100k 2>/dev/null | head -20
-          ls -la artifacts 2>/dev/null
-          mkdir -p downloads/android downloads/desktop downloads/portable downloads/logs
-          # keep exactly one copy of each exe (repo size)
-          cp artifacts/android-build-log/build.log downloads/logs/android-build.log 2>/dev/null || true
-          cp artifacts/windows-build-log/build.log downloads/logs/windows-build.log 2>/dev/null || true
-          cp artifacts/zanik-apk/*.apk downloads/android/ 2>/dev/null || true
-          cp artifacts/zanik-exe/*.exe downloads/desktop/ 2>/dev/null || true
-          cp artifacts/zanik-appimage/*.AppImage downloads/desktop/ 2>/dev/null || true
-          cp artifacts/linux-build-log/build.log downloads/logs/linux-build.log 2>/dev/null || true
+          set -e
+          node tools/build-single-file.mjs
+          node tools/write-index.mjs
 
-          ls -lh downloads/*
-
-      - name: Write build info
+      - name: Commit
         run: |
-          node -e '
-            const fs=require("fs"),p=require("path");
-            const info={built:new Date().toISOString(),commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,version:"1.0.0",files:{}};
-            for(const cat of ["android","desktop","portable"]){
-              for(const f of fs.readdirSync("downloads/"+cat)){
-                const st=fs.statSync(p.join("downloads",cat,f));
-                info.files[f]={category:cat,size:st.size,mb:+(st.size/1048576).toFixed(1)};
-              }
-            }
-            fs.writeFileSync("downloads/index.json",JSON.stringify(info,null,2));
-          '
-
-      - name: Commit build outputs
-        run: |
-          set -x
           git config user.name "zanik-bot"
           git config user.email "bot@zanik.app"
-          git branch -f built-HEAD
           for i in 1 2 3 4 5 6; do
             git fetch origin "${GITHUB_REF_NAME}"
             git reset --hard "origin/${GITHUB_REF_NAME}"
-            git checkout -B built-HEAD --force
-            git add -f downloads
-            if git diff --cached --quiet; then
-              echo "nothing new to publish"
-              exit 0
-            fi
-            git commit -m "build: native packages [skip ci]"
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
-              echo "published on attempt $i"
-              exit 0
-            fi
-            echo "push rejected (attempt $i) — retrying"
+            node tools/build-single-file.mjs
+            node tools/write-index.mjs
+            git add -f downloads Zanik.html
+            if git diff --cached --quiet; then echo "index unchanged"; exit 0; fi
+            git commit -m "build: refresh index + single file [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then echo "index published (attempt $i)"; exit 0; fi
             sleep 6
           done
-          echo "::warning::could not publish build outputs; artifacts are on the run page"
-          exit 0
+          echo "::error::could not publish index"
+          exit 1

@@ -1,13 +1,13 @@
 # ⚡ Zanik — downloads
 
-| File | Platform | Size | Notes |
-|---|---|---|---|
-| [`android/Zanik-1.0.0-android.apk`](android/Zanik-1.0.0-android.apk) | Android 6+ | 3.2 MB | Native app, debug-signed |
-| [`desktop/Zanik-Portable-1.0.0.exe`](desktop/Zanik-Portable-1.0.0.exe) | Windows 10/11 x64 | 70.6 MB | Portable — no install |
-| [`portable/Zanik.html`](portable/Zanik.html) | Any device | 144 KB | Whole browser in one file |
+Built automatically from source by
+[`.github/workflows/build.yml`](../.github/workflows/build.yml).
 
-**Web (auto-updating, installable as an app):** https://zanik.vercel.app
-**Downloads page:** https://zanik.vercel.app/downloads
+| File | Platform | Size |
+|---|---|---|
+| [`Zanik-Portable-1.0.0.exe`](desktop/Zanik-Portable-1.0.0.exe) | Windows x64 | 70.6 MB |
+| [`Zanik-1.0.0-android.apk`](android/Zanik-1.0.0-android.apk) | Android 6+ | 3.2 MB |
+| [`Zanik.html`](../Zanik.html) | Any device | 0.1 MB |
 
-Every file is produced automatically from source by
-[`.github/workflows/build.yml`](../.github/workflows/build.yml) on GitHub Actions.
+**Web app (always current, installable as PWA):** https://zanik.vercel.app
+**Download hub:** https://zanik.vercel.app/downloads
