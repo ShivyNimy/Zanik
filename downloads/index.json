@@ -1,15 +1,15 @@
 {
-  "built": "2026-12-06T11:04:20.993Z",
+  "built": "2026-12-06T11:10:43.328Z",
   "version": "1.0.0",
   "files": {
     "Zanik-1.0.0-android.apk": {
       "category": "android",
-      "size": 3416332,
+      "size": 3416821,
       "mb": 3.3
     },
     "Zanik-Portable-1.0.0.exe": {
       "category": "desktop",
-      "size": 74099372,
+      "size": 74099774,
       "mb": 70.7
     },
     "Zanik.html": {
