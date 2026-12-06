@@ -4,6 +4,8 @@ A **complete browser, file hub and account manager in one ultra-light web app**.
 Zero dependencies, zero build step. One HTML file, one CSS, one JS — works on every
 device, offline, and looks exactly how you want it to.
 
+### 🔗 Live: **https://zanik.vercel.app**
+
 ![stack](https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20vanilla%20JS-4f8cff)
 ![size](https://img.shields.io/badge/shell-%3C120%20KB%20gzipped-10b981)
 ![offline](https://img.shields.io/badge/offline-ready-8b5cf6)
