@@ -52,7 +52,7 @@ public class TabWebView extends WebView {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setUserAgentString(s.getUserAgentString().replace("; wv", ""));
-        setTextZoom(100);
+        s.setTextZoom(100);
         // follow the theme so pages never flash white in dark mode
         try {
             if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -138,7 +138,9 @@ public class TabWebView extends WebView {
         });
     }
 
+    /** page text zoom, as a percentage (100 = default) */
     public int textZoom() { return getSettings().getTextZoom(); }
+    public void textZoom(int percent) { getSettings().setTextZoom(percent); }
 
     public void load(String url) {
         if (url == null || url.isEmpty()) url = "https://www.google.com/";

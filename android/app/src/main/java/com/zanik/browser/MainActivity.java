@@ -229,8 +229,8 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 TabWebView t = active();
                 if (t == null) return;
-                float next = Math.max(50, Math.min(250, t.textZoom() + (dir > 0 ? 10 : -10)));
-                t.setTextZoom(Math.round(next));
+                int next = Math.max(50, Math.min(250, t.textZoom() + (dir > 0 ? 10 : -10)));
+                t.textZoom(next);
             });
         }
 
