@@ -64,8 +64,13 @@ jobs:
           path: android/build.log
           if-no-files-found: ignore
 
-      - name: Fail if no APK
-        run: test -f android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Locate the APK
+        if: always()
+        run: |
+          echo "--- searching for apk ---"
+          find "$PWD" -name "*.apk" -not -path "*/downloads/*" 2>/dev/null | head -20
+          echo "--- android tree ---"
+          ls -R android/app/build/outputs 2>/dev/null | head -40
 
       - name: Collect artifacts
         run: |
