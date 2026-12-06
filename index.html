@@ -16,7 +16,7 @@
   <header id="chrome">
     <div class="chrome-top">
       <div class="brand" title="Zanik Browser">
-        <div class="logo"><img src="assets/zanik-mark.svg" alt="Zanik" width="18" height="18"></div>
+        <div class="logo"><img src="assets/zanik-mark.svg" alt="Zanik" width="18" height="18" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)"></div>
         <div class="brand-text"><b>ZANIK</b><span>BEAST BROWSER</span></div>
       </div>
       <div id="tabs" role="tablist"></div>
@@ -69,7 +69,7 @@
     </div>
     <!-- app builds: the page owns the whole window, Zanik keeps this slim strip -->
     <div id="engineStrip" class="engine-strip">
-      <img class="es-mark" src="assets/zanik-mark.svg" alt="Zanik" width="20" height="20">
+      <img class="es-mark" src="assets/zanik-mark.svg" alt="Zanik" width="20" height="20" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
       <span class="es-lock" id="esLock">🔒</span>
       <span class="es-url" id="esUrl">Search Zanik or type a website…</span>
       <span class="es-load hidden" id="esLoad">◌</span>
@@ -430,7 +430,7 @@
       <section id="page-search" class="page wide-page">
         <div class="search-head">
           <div class="search-brand">
-            <img class="zmark" src="assets/zanik-mark.svg" alt="" width="34" height="34">
+            <img class="zmark" src="assets/zanik-mark.svg" alt="" width="34" height="34" onerror="window.zanikMarkFailed&&zanikMarkFailed(this)">
             <div class="sb-titles"><h2 id="searchTitle">Results</h2><p id="searchMeta"></p></div>
           </div>
           <form class="search-inline" id="searchForm2">

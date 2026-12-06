@@ -926,3 +926,9 @@ html[data-mode="light"] #sidebar{background:linear-gradient(180deg,rgba(255,255,
   border:1px solid transparent;flex:none;transition:.14s}
 .es-btn:hover{background:var(--panel2);border-color:var(--hair);color:var(--text)}
 body.zen .engine-strip{display:none!important}
+
+/* the mark can always fall back to the glyph, never to a broken image */
+.zglyph{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:12px;color:#fff;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));flex:none}
+.zglyph.zmark{width:34px;height:34px;border-radius:11px;font-size:18px}
+.zglyph.es-mark{width:18px;height:18px;font-size:11px}
