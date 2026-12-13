@@ -1081,6 +1081,9 @@ body.zen .engine-strip{display:none!important}
 .zsearch .zs-go:hover{transform:scale(1.05); filter:brightness(1.06)}
 
 /* two calm buttons under the field */
+.search-provider,.history-provider{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:var(--muted);font-size:13px}
+.search-provider select,.history-provider select{max-width:180px;padding:6px 28px 6px 10px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:9px;font:inherit;cursor:pointer}
+.search-provider select:focus-visible,.history-provider select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .zbuttons{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:20px 0 0}
 .zbtn{
   padding:9px 18px; border-radius:10px; font-size:12.5px; color:var(--text);
@@ -1122,3 +1125,5 @@ html[data-mode="light"] .zbtn{background:#fff}
 .brand-text span{font-size:7.5px;letter-spacing:.2em;text-transform:uppercase}
 .zhome .logo-big{text-transform:lowercase}
 .zbrand-lockup{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}
+
+.history-provider{justify-content:flex-start;margin:12px 0}
