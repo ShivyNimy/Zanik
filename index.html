@@ -63,7 +63,6 @@
       <span class="web-ico">🌐</span>
       <span id="webTitle">Page</span>
       <span class="spacer"></span>
-      <span id="engineQuick" class="engine-quick"></span>
       <button class="btn tiny" id="webTryProxy" title="Read this page as text (works everywhere)">🛰 Reader</button>
       <button class="btn tiny" id="webOpen" title="Open in another window">Open ↗</button>
       <button class="btn tiny" id="webClose" title="Close this page">✕</button>
@@ -137,6 +136,21 @@
             </button>
           </form>
 
+          <label class="search-provider">Search with
+            <select id="searchProvider" aria-label="Choose search engine">
+              <option value="brave">Brave Search</option>
+              <option value="google">Google</option>
+              <option value="bing">Bing</option>
+              <option value="duckduckgo">DuckDuckGo</option>
+              <option value="ecosia">Ecosia</option>
+              <option value="yahoo">Yahoo</option>
+              <option value="startpage">Startpage</option>
+              <option value="qwant">Qwant</option>
+              <option value="mojeek">Mojeek</option>
+              <option value="yandex">Yandex</option>
+            </select>
+          </label>
+
           <div class="zbuttons">
             <button class="zbtn" id="aiBtn">Zanik AI</button>
             <button class="zbtn" id="homeCalcBtn" title="Calculator">Calculator</button>
@@ -200,6 +214,11 @@
       <section id="page-history" class="page">
         <div class="page-head"><div><h2>🕘 History</h2><p>Everything you visited, searchable.</p></div><button class="btn danger" id="clearHistory">Clear history</button></div>
         <div class="search-mini wide"><span>🔍</span><input id="historySearch" placeholder="Search history…"></div>
+        <label class="history-provider">Filter by search engine
+          <select id="historyProvider">
+            <option value="all">All history</option><option value="brave">Brave Search</option><option value="google">Google</option><option value="bing">Bing</option><option value="duckduckgo">DuckDuckGo</option><option value="ecosia">Ecosia</option><option value="yahoo">Yahoo</option><option value="startpage">Startpage</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="yandex">Yandex</option>
+          </select>
+        </label>
         <div id="historyList" class="rows"></div>
       </section>
 
@@ -251,8 +270,6 @@
           <div class="panel">
             <h3>🧩 Layout &amp; widgets</h3>
             <div id="widgetToggles"></div>
-            <h3>🔍 Search engine</h3>
-            <div class="seg" id="engineSeg"></div>
             <h3>🌙 Appearance</h3>
             <div class="seg" id="modeSeg"><button data-mode="dark">🌙 Dark</button><button data-mode="light">☀️ Light</button><button data-mode="auto">◐ Auto</button></div>
             <h3>⌨️ Density</h3>

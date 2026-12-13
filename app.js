@@ -72,7 +72,7 @@ async function idbDel(key) { const d = await db(); return new Promise((res) => {
 const DEFAULT_CFG = {
   accent: '#4f8cff', accent2: '#8b5cf6', theme: 'midnight', mode: 'dark', density: 'comfortable',
   font: 16, wallpaper: 'zanik', wallCustom: '', customCss: '', customName: '',
-  engine: 'google', anim: true, showWidgets: {}, bookmarkBar: true
+  searchProvider: 'brave', anim: true, showWidgets: {}, bookmarkBar: true
 };
 let cfg = Object.assign({}, DEFAULT_CFG, store.get('cfg', {}));
 let accounts = store.get('accounts', []);
@@ -124,16 +124,35 @@ const WALLS = {
   plain: 'linear-gradient(160deg,#0b0f1a,#0a0d16)'
 };
 const ACCENTS = ['#4f8cff', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#64748b'];
-/* Search sources. `name`/`icon` are internal only — the interface always
-   says "Zanik", because the user is browsing Zanik, not the provider.
-   `label` is the only thing ever shown, and it is deliberately neutral. */
-const ENGINES = {
-  google: { name: 'Zanik Web', label: 'Web · fastest', icon: '🌐', url: q => 'https://www.google.com/search?q=' + encodeURIComponent(q), home: 'https://www.google.com' },
-  bing: { name: 'Bing', label: 'Web · broad', icon: '🌐', url: q => 'https://www.bing.com/search?q=' + encodeURIComponent(q), home: 'https://www.bing.com' },
-  ddg: { name: 'DuckDuckGo', label: 'Web · private', icon: '🌐', url: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), home: 'https://duckduckgo.com' },
-  brave: { name: 'Brave', label: 'Web · independent', icon: '🌐', url: q => 'https://search.brave.com/search?q=' + encodeURIComponent(q), home: 'https://search.brave.com' },
-  wiki: { name: 'Wikipedia', label: 'Encyclopaedia', icon: '🌐', url: q => 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q), home: 'https://en.wikipedia.org' }
-};
+const SEARCH_HOME = 'https://zanik.vercel.app/';
+const SEARCH_PROVIDERS = Object.freeze({
+  brave: 'https://search.brave.com/search?q=',
+  google: 'https://www.google.com/search?q=',
+  bing: 'https://www.bing.com/search?q=',
+  duckduckgo: 'https://duckduckgo.com/?q=',
+  ecosia: 'https://www.ecosia.org/search?q=',
+  yahoo: 'https://search.yahoo.com/search?p=',
+  startpage: 'https://www.startpage.com/sp/search?query=',
+  qwant: 'https://www.qwant.com/?q=',
+  mojeek: 'https://www.mojeek.com/search?q=',
+  yandex: 'https://yandex.com/search/?text='
+});
+
+const SEARCH_PROVIDER_NAMES = Object.freeze({ brave: 'Brave Search', google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', ecosia: 'Ecosia', yahoo: 'Yahoo', startpage: 'Startpage', qwant: 'Qwant', mojeek: 'Mojeek', yandex: 'Yandex' });
+function searchHistoryInfo(url) {
+  try {
+    const parsed = new URL(url);
+    for (const [id, base] of Object.entries(SEARCH_PROVIDERS)) {
+      const source = new URL(base);
+      if (parsed.origin === source.origin && parsed.pathname === source.pathname) {
+        const queryKey = source.searchParams.keys().next().value;
+        const query = parsed.searchParams.get(queryKey);
+        if (query && query.trim()) return { searchProvider: id, searchQuery: query.trim() };
+      }
+    }
+  } catch { /* Not a search URL. */ }
+  return null;
+}
 
 function applyConfig() {
   const r = document.documentElement;
@@ -186,7 +205,6 @@ function createTab(view_ = 'home', title = 'New Tab', url = '') {
   try { if (Engine.available && window.ZanikEngine.newTabId) id = window.ZanikEngine.newTabId() || id; } catch { }
   const tab = { id, view: view_, title: title || 'New Tab', url: url || '', homeUrl: url || '', canBack: false, canForward: false, loading: false, _loadedUrl: null };
   tabs.push(tab); activeTabId = tab.id;
-  incognito = false; document.body.classList.remove('incognito');
   renderTabs();
   if (view_ === 'web' && url) {
     go('web', { url, title: tab.title, push: false });
@@ -393,23 +411,7 @@ function home() {
    WebView on Android). The plain web build has no engine, so it hands
    real navigation to a top-level window — never to an iframe. */
 
-function renderEngineQuick() {
-  const box = $('#engineQuick'); if (!box) return;
-  box.innerHTML = '';
-  Object.entries(ENGINES).forEach(([k, e]) => {
-    const b = el('button', k === cfg.engine ? 'on' : '', e.label);
-    b.title = 'Zanik search source (' + e.label + ')';   // internal name never shown
-    b.onclick = async () => {
-      cfg.engine = k; saveCfg(); renderEngineQuick();
-      const q = $('#omnibox').value.trim() || store.get('lastSearch', '');
-      if (q && !/^https?:/i.test(q)) searchWeb(q);
-      else toast('Zanik search: ' + e.label);
-    };
-    box.appendChild(b);
-  });
-}
 function showWeb(url, title) {
-  renderEngineQuick();
   const tab = currentTab(); if (!tab) return;
   if (!url) url = homeUrlForTab(tab);
   $('#webTitle').textContent = title || hostOf(url) || url;
@@ -446,10 +448,6 @@ function openUrl(input, opts = {}) {
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
     if (looksLikeUrl(url)) url = 'https://' + url;
     else {
-      const e = ENGINES[cfg.engine] || ENGINES.google;
-      // inside the app the search runs in the real engine, like any browser;
-      // the plain web build keeps Zanik's own instant-answer results page
-      if (Engine.available) { const t = currentTab(); if (t) { engineNavigate(t, e.url(url)); return; } }
       searchWeb(url); return;
     }
   }
@@ -527,7 +525,7 @@ window.__zvp = function (s) {
   tab.canBack = !!s.canBack; tab.canForward = !!s.canForward;
   tab.loading = !!s.loading; tab.secure = !!s.secure;
   tab.error = s.error || null;
-  try { localStorage.setItem('zanik.lastUrl', s.url || ''); } catch { }
+  if (!incognito && store.get('setHistory', true) !== false) { try { localStorage.setItem('zanik.lastUrl', s.url || ''); } catch { } }
   if (s.filtered) toast('🛡 Shield blocked ' + s.filtered + ' tracker' + (s.filtered > 1 ? 's' : ''));
   if (s.tabId !== activeTabId) { renderTabs(); return; }
   if (s.url) $('#omnibox').value = s.url;
@@ -541,7 +539,7 @@ window.__zvp = function (s) {
 /* what a brand-new tab points at */
 function homeUrlForTab(tab) {
   if (tab && tab.homeUrl) return tab.homeUrl;
-  return (ENGINES[cfg.engine] || ENGINES.google).home;
+  return SEARCH_HOME;
 }
 
 /* Navigate a tab to a URL through the native engine */
@@ -563,7 +561,7 @@ function engineNavigate(tab, url) {
   if (document.body.classList.contains('chrome-open')) setChromeOpen(false);
   renderTabs();
   if (!incognito) addHistory({ url, title: tab.title });
-  try { localStorage.setItem('zanik.lastUrl', url); } catch { }
+  if (!incognito && store.get('setHistory', true) !== false) { try { localStorage.setItem('zanik.lastUrl', url); } catch { } }
 }
 
 /* Plain-web build: the page lives in its own top-level window. We keep the
@@ -741,10 +739,11 @@ function renderWebNotice() {
 
 /* ========================== HISTORY ========================== */
 function addHistory(item) {
-  if (store.get('setHistory', true) === false) return;
+  if (incognito || store.get('setHistory', true) === false) return;
   const last = history[0];
   if (last && last.url === item.url && Date.now() - last.time < 5000) return;
-  history.unshift({ ...item, time: Date.now() });
+  const search = searchHistoryInfo(item.url);
+  history.unshift({ ...item, ...(search || {}), time: Date.now() });
   history = history.slice(0, 1500);
   store.set('history', history);
 }
@@ -1099,65 +1098,16 @@ function renderRail(q) {
   rail.classList.remove('hidden');
 }
 
-/* ---------------- the search itself ---------------- */
-async function searchWeb(q) {
-  q = (q || '').trim();
+/* Search providers open their own results pages; no API key is required. */
+function searchWeb(q) {
+  q = String(q || '').trim();
   if (!q) return;
-  const e = ENGINES[cfg.engine] || ENGINES.google;
-
-  /* In the app a real engine is right there: search there, like Chrome does. */
-  if (Engine.available) {
-    const t = currentTab();
-    if (t) engineNavigate(t, e.url(q));
-    else createTab('web', q, e.url(q));
-    return;
-  }
-
-  go('search');
-  $('#searchTitle').textContent = '“' + q + '”';
-  $('#searchMeta').textContent = 'Zanik Search · searching several sources…';
-  $('#searchResults').innerHTML = Skeleton(6);
-  $('#aiAnswer').classList.add('hidden');
-  $('#searchInput').dataset.q = q;
-  const s2i = $('#searchInput2'); if (s2i) s2i.value = q;
-  searchActions(q);
-  renderRail(q);
-  $('#omnibox').value = q;
+  if (!incognito && store.get('setHistory', true) !== false) store.set('lastSearch', q);
+  const base = Object.hasOwn(SEARCH_PROVIDERS, cfg.searchProvider) ? SEARCH_PROVIDERS[cfg.searchProvider] : SEARCH_PROVIDERS.brave;
+  const url = base + encodeURIComponent(q);
   const tab = currentTab();
-  if (tab) { tab.view = 'search'; tab.title = q + ' — Search'; tab.url = ''; tab._loadedUrl = null; tab.canBack = false; tab.canForward = false; renderTabs(); syncChromeFromTab(tab); }
-  addHistory({ url: e.url(q), title: q });
-  store.set('lastSearch', q);
-
-  // instant answer first (local maths, time, units — no network)
-  const ai = $('#aiAnswer');
-  instantAnswer(q).then(ans => {
-    if (!ans) return;
-    ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${ans.html}`;
-    ai.classList.remove('hidden');
-  });
-
-  const cacheKey = 'mix.' + q.toLowerCase().slice(0, 80);
-  const cached = store.get(cacheKey, null);
-  if (cached && cached.length) { paint(cached, true); return; }
-  paint(await gather(q), false);
-
-  function paint(list, fromCache) {
-    renderResults(list, q);
-    renderSources(list);
-    if (list.length) $('#searchMeta').textContent = `Zanik Search · ${list.length} results from ${new Set(list.map(r => r.source)).size} sources${fromCache ? ' · saved' : ''}`;
-    else $('#searchMeta').textContent = 'Zanik Search · no live results';
-    if (!list.length) {
-      $('#searchResults').innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h3>No live results</h3>
-        <p>You look offline, or this network blocks the open search APIs. The real engine still works:</p>
-        <button class="btn primary" onclick="window.open('${esc(e.url(q))}','_blank')">Open in Zanik ${ZANIK_GLYPH} ↗</button></div>`;
-      return;
-    }
-    const first = list.find(r => r.source === 'wiki' || r.source === 'entity');
-    if (first && first.snippet && !ai.innerHTML) {
-      ai.innerHTML = `<h4>${ZANIK_GLYPH} Zanik answer</h4>${esc(first.snippet.slice(0, 700))}`;
-      ai.classList.remove('hidden');
-    }
-  }
+  if (tab) engineNavigate(tab, url);
+  else createTab('web', q, url);
 }
 
 /* fan out, time-boxed, resilient: a dead source never breaks the page */
@@ -1193,19 +1143,6 @@ function Skeleton(n) {
 }
 
 function doSearch(q, keep) { searchWeb(q); }
-
-/* Show the searched query with a real way to open it, so the results page can
-   never look like "nothing happens". */
-function searchActions(q) {
-  const box = $('#searchActions');
-  if (!box) return;
-  const e = ENGINES[cfg.engine] || ENGINES.google;
-  box.innerHTML = '';
-  const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = fn; box.appendChild(b); };
-  mk('🔎 Search the web', 'primary', () => window.open(e.url(q), '_blank', 'noopener'));
-  mk('▶️ YouTube results', '', () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'));
-  mk('🌐 Images', '', () => window.open('https://www.bing.com/images/search?q=' + encodeURIComponent(q), '_blank', 'noopener'));
-}
 
 /* ========================== FILES ============================ */
 let currentFolder = 'root';
@@ -1845,13 +1782,6 @@ function renderCustomize() {
     });
     wt.appendChild(el('p', 'muted small', 'The home screen is deliberately bare: search, three actions, your shortcuts. Widgets live on their own pages (Weather, News, Markets, To&nbsp;Do, Notes) in the sidebar.'));
   }
-  // engines
-  const es = $('#engineSeg'); es.innerHTML = '';
-  Object.entries(ENGINES).forEach(([k, e]) => {
-    const b = el('button', cfg.engine === k ? 'active' : '', ZANIK_GLYPH + ' ' + e.label);
-    b.onclick = () => { cfg.engine = k; saveCfg(); renderCustomize(); };
-    es.appendChild(b);
-  });
   renderModeSeg();
   $('#customCss').value = cfg.customCss || '';
   $('#customName').value = cfg.customName || '';
@@ -2006,14 +1936,19 @@ function tickClock() {
 /* ====================== LISTS / SETTINGS ===================== */
 function renderHistory() {
   const q = ($('#historySearch')?.value || '').toLowerCase();
+  const provider = $('#historyProvider')?.value || 'all';
   const box = $('#historyList'); if (!box) return;
-  const items = history.filter(h => !q || (h.title + h.url).toLowerCase().includes(q));
+  const items = history.map(h => ({ h, search: searchHistoryInfo(h.url) }))
+    .filter(({ h, search }) => (provider === 'all' || search?.searchProvider === provider) &&
+      (!q || [h.title, h.url, search?.searchQuery, SEARCH_PROVIDER_NAMES[search?.searchProvider]].some(v => String(v || '').toLowerCase().includes(q))));
   box.innerHTML = '';
-  if (!items.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🕘</div><h3>No history yet</h3><p>Pages you visit & searches you make appear here.</p></div>'; return; }
-  items.slice(0, 400).forEach(h => {
+  if (!items.length) { box.innerHTML = '<div class="empty"><div class="empty-icon">🕘</div><h3>No matching history</h3><p>Pages and searches you save appear here.</p></div>'; return; }
+  items.slice(0, 400).forEach(({ h, search }) => {
     const r = el('div', 'row');
-    r.innerHTML = `<div class="ico">${/^https?:/.test(h.url) ? '🌐' : '◈'}</div><div class="txt"><b>${esc(h.title || h.url)}</b><span>${esc(h.url)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete">✕</button>`;
-    r.querySelector('.txt').onclick = () => go('web', { url: h.url, title: h.title });
+    const title = search ? search.searchQuery : (h.title || h.url);
+    const detail = search ? SEARCH_PROVIDER_NAMES[search.searchProvider] + ' · ' + h.url : h.url;
+    r.innerHTML = `<div class="ico">${search ? '🔎' : (/^https?:/.test(h.url) ? '🌐' : '◈')}</div><div class="txt"><b>${esc(title)}</b><span>${esc(detail)}</span></div><span class="time">${ago(h.time)}</span><button class="mini" title="Delete" aria-label="Delete history entry">✕</button>`;
+    r.querySelector('.txt').onclick = () => go('web', { url: h.url, title: title });
     r.querySelector('.mini').onclick = () => { history = history.filter(x => x !== h); store.set('history', history); renderHistory(); };
     box.appendChild(r);
   });
@@ -2273,6 +2208,11 @@ function init() {
   $('#dlBtn').onclick = () => go('downloads');
   $('#beastToggle').onchange = e => { cfg.anim = e.target.checked; saveCfg(); toast(e.target.checked ? '◈ Turbo speed on' : 'Turbo speed off'); };
 
+  // The selection also applies to searches from the address bar and voice input.
+  const providerSelect = $('#searchProvider');
+  providerSelect.value = Object.hasOwn(SEARCH_PROVIDERS, cfg.searchProvider) ? cfg.searchProvider : 'brave';
+  providerSelect.onchange = () => { cfg.searchProvider = providerSelect.value; saveCfg(); };
+
   // home search
   $('#searchForm').onsubmit = e => { e.preventDefault(); const q = $('#searchInput').value.trim(); if (q) openUrl(q); };
   // branded strip → toolbar; outside tap → back to the full page
@@ -2377,6 +2317,7 @@ function init() {
 
   // history
   $('#historySearch').oninput = renderHistory;
+  $('#historyProvider').onchange = renderHistory;
   $('#clearHistory').onclick = () => { if (confirm('Clear all history?')) { history = []; store.set('history', history); renderHistory(); toast('History cleared'); } };
   $('#clearDownloads').onclick = () => { downloads = []; store.set('downloads', downloads); renderDownloads(); $('#dlBadge').classList.add('hidden'); };
 

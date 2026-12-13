@@ -177,25 +177,15 @@ press `Ctrl/⌘+L` or `Ctrl+T` to bring the toolbar back; `Esc` or navigating tu
 it again. Every change is pushed to the engine, so the page is re-measured to the
 pixel — no gutters, no dead bands.
 
-**Real metasearch in the web build.** One query fans out — concurrently — to
-DuckDuckGo instant answers, the Wikipedia text API, Openverse (open-licence
-images), the Internet Archive, Wikidata entities and Wikipedia in several
-languages. Results are merged, de-duplicated and ranked by a small relevance
-model with a per-source cap, so no single site can own the page. Each card shows
-the source type and the real host, and a right rail carries the one-click
-videos / images / news / map / Reddit / GitHub actions. Every request is a plain
-CORS fetch — no proxy, no key, no server. A dead source just disappears from the
-fan-out.
-
-Inside the app builds, \`searchWeb\` uses the real engine instead: the query goes
-straight to the configured search provider in the native view, exactly like a
-desktop browser.
-
-**It is always Zanik.** Whatever source actually answers a search, the interface
-never borrows its name or logo: the omnibox says “Search Zanik”, results are
-labelled “Zanik result” with Zanik's mark, answers are “⚡ Zanik answer”, and the
-source picker reads *Web · fastest / broad / private / independent* rather than a
-provider brand.
+**Search.** Choose Brave Search, Google, Bing, DuckDuckGo, Ecosia, Yahoo,
+Startpage, Qwant, Mojeek or Yandex on the home page. The choice is saved on this device and applies to address-bar and voice
+searches too. Searches open the selected provider's own results page: in the
+active Zanik tab in the desktop and Android apps, or in a separate browser tab
+in the web and standalone versions. Queries go directly to the chosen provider;
+no search API key or server-side configuration is needed.
+Searches are saved in local History, where they can be filtered by engine,
+reopened or deleted. History respects the Save history setting and incognito mode;
+it is local to the device, not a sync of the providers’ own browser data.
 
 Tabs are
 independent: each has its own engine view, history and scroll position, so
